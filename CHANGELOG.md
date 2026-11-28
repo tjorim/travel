@@ -85,7 +85,7 @@ allowed scopes are listed in `release.config.json`, and `check` validates `[Unre
 
 ### Internal
 
-- **Web:** Bump `@tanstack/react-form` to the exact `2.0.0-alpha.3` the other apps use and move the owner forms to its API: validators and listeners with explicit triggers, `field.value` and `field.errors`, `form.atom` selectors and array fields (#469).
+- **Web:** Bump `@tanstack/react-form` to the exact `2.0.0-alpha.3` and move the owner forms to its API: validators and listeners with explicit triggers, `field.value` and `field.errors`, `form.atom` selectors and array fields (#469).
 - Keep generated API schema files out of CodeRabbit reviews so large API changes stay under its file limit. Reviews remain on request only.
 - **Web:** Record why visitor, owner and shared code stay separated by the import check rather than by top-level folders (#370).
 - **Web:** Split the shared trip map into map setup, layers, framing and controls (#370).
