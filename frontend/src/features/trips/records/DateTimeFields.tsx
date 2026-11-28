@@ -133,7 +133,7 @@ function FieldTitle({ label, optional }: Pick<PickerProps, "label" | "optional">
   );
 }
 
-const entryValue = (field: AnyFieldApi) => String(field.state.value ?? "");
+const entryValue = (field: AnyFieldApi) => String(field.value ?? "");
 
 /** A calendar button beside a date input. The popover returns focus to the input when it closes. */
 function DateInput({

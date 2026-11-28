@@ -1,13 +1,13 @@
 import type { TranslationFreshness } from "@/api-types";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import { Button } from "@/components/ui/button";
-import { useField, type AnyFieldApi, type AnyFormApi } from "@tanstack/react-form";
+import type { AnyFieldApi, AnyReactFormApi } from "@tanstack/react-form";
 import { useEffect, useState } from "react";
 
 import { otherLanguage, useContentLanguage, type ContentLanguage } from "@/i18n/content-language";
 import { useLocale } from "@/i18n/locale";
 import { m } from "@/paraglide/messages.js";
-import { TextField } from "./fields";
+import { TextField, validate as validateField } from "./fields";
 import { MarkdownField, type MarkdownFormat } from "./MarkdownField";
 import { TranslationDraft } from "./TranslationDraft";
 
@@ -34,7 +34,7 @@ export function LocalizedField({
   listenTo = [],
   ...view
 }: {
-  form: AnyFormApi;
+  form: AnyReactFormApi;
   name: string;
   /** At least one language must have text; `requiredMessage` is the error when both are empty. */
   required?: boolean;
@@ -52,30 +52,27 @@ export function LocalizedField({
       : undefined;
   const check = (props: { fieldApi: AnyFieldApi }) => atLeastOne(props) ?? validate?.(props);
   const validators = (other: string) =>
-    required || validate
-      ? { onChangeListenTo: [other, ...listenTo], onChange: check, onSubmit: check }
-      : undefined;
-  const fields: Record<ContentLanguage, AnyFieldApi> = {
-    nl: useField({
-      form,
-      name: names.nl as never,
-      validators: validators(names.en) as never,
-    }) as unknown as AnyFieldApi,
-    en: useField({
-      form,
-      name: names.en as never,
-      validators: validators(names.nl) as never,
-    }) as unknown as AnyFieldApi,
-  };
-  const review = useField({ form, name: `${name}Reviewed` as never }) as unknown as AnyFieldApi;
+    required || validate ? validateField(check, { watch: [other, ...listenTo] }) : undefined;
   return (
-    <LocalizedFieldView
-      {...view}
-      fields={fields}
-      required={required}
-      reviewed={review.state.value}
-      onReview={review.handleChange}
-    />
+    <form.Field name={names.nl} validators={validators(names.en)}>
+      {(nl) => (
+        <form.Field name={names.en} validators={validators(names.nl)}>
+          {(en) => (
+            <form.Field name={`${name}Reviewed`}>
+              {(review) => (
+                <LocalizedFieldView
+                  {...view}
+                  fields={{ nl, en }}
+                  required={required}
+                  reviewed={review.value}
+                  onReview={review.handleChange}
+                />
+              )}
+            </form.Field>
+          )}
+        </form.Field>
+      )}
+    </form.Field>
   );
 }
 
@@ -107,7 +104,9 @@ export function plainField(
 ): AnyFieldApi {
   return {
     name,
-    state: { value, meta: { errors: [], isDefaultValue: value === saved } },
+    value,
+    errors: [],
+    meta: { isDefaultValue: value === saved },
     handleChange: onChange,
     handleBlur: () => undefined,
   } as unknown as AnyFieldApi;
@@ -137,12 +136,12 @@ export function LocalizedFieldView({
     nl: false,
     en: false,
   });
-  const value = (language: ContentLanguage) => String(fields[language].state.value ?? "");
+  const value = (language: ContentLanguage) => String(fields[language].value ?? "");
   const other = otherLanguage(shown);
   const empty = (language: ContentLanguage) => !value(language).trim();
 
   // A draft stops being "unreviewed" once the record is saved: the field is back at its saved value.
-  const clean = fields.nl.state.meta.isDefaultValue && fields.en.state.meta.isDefaultValue;
+  const clean = fields.nl.meta.isDefaultValue && fields.en.meta.isDefaultValue;
   useEffect(() => {
     if (clean) setDrafted({ nl: false, en: false });
   }, [clean]);
@@ -174,7 +173,7 @@ export function LocalizedFieldView({
   const active = fields[shown];
   const companion = fields[other];
   const common = { field: active, companion, label, optional, lang: shown, required, ...input };
-  const reviewing = drafted[shown] && !empty(shown) && !active.state.meta.isDefaultValue;
+  const reviewing = drafted[shown] && !empty(shown) && !active.meta.isDefaultValue;
 
   return (
     <div className="grid gap-2">

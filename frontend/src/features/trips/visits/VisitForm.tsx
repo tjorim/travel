@@ -1,6 +1,6 @@
 import type { TranslationFreshness } from "@/api-types";
 import { AdvancedSection } from "../records/AdvancedSection";
-import { CheckboxField, SelectField, RecordForm } from "@/components/forms/fields";
+import { CheckboxField, SelectField, RecordForm, validate } from "@/components/forms/fields";
 import { LocalizedField } from "@/components/forms/LocalizedField";
 import { DateField, TimeField } from "../records/DateTimeFields";
 import { MarkdownField } from "@/components/forms/MarkdownField";
@@ -39,7 +39,7 @@ export function VisitForm({
           <PlacePicker
             tripId={tripId}
             label={m.visits_where()}
-            value={field.state.value}
+            value={field.value}
             onChange={(value) => field.handleChange(value)}
           />
         )}
@@ -61,11 +61,7 @@ export function VisitForm({
           {(startsOn) => (
             <record.form.Field
               name="endsOn"
-              validators={{
-                onChangeListenTo: ["startsOn"],
-                onChange: lastDay,
-                onSubmit: lastDay,
-              }}
+              validators={validate(lastDay, { watch: ["startsOn"] })}
             >
               {(field) => (
                 <DateField

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useState } from "react";
 
 import { DateField, DateTimeField } from "../records/DateTimeFields";
-import { RecordForm, requiredText, TextField } from "@/components/forms/fields";
+import { RecordForm, requiredText, TextField, validate } from "@/components/forms/fields";
 import { MarkdownField } from "@/components/forms/MarkdownField";
 import { useDialogFocus, type DialogFocusRequest } from "@/hooks/useRecordDialog";
 import { useRecordForm } from "@/hooks/useRecordForm";
@@ -398,10 +398,7 @@ export function TripTaskManager({
             <div className="field-row">
               <record.form.Field
                 name="title"
-                validators={{
-                  onChange: requiredText(m.tasks_give_the_task_a_title),
-                  onSubmit: requiredText(m.tasks_give_the_task_a_title),
-                }}
+                validators={validate(requiredText(m.tasks_give_the_task_a_title))}
               >
                 {(field) => (
                   <TextField field={field} label={m.common_title()} required maxLength={160} />
@@ -425,7 +422,7 @@ export function TripTaskManager({
                 />
               )}
             </record.form.Field>
-            <record.form.Field name="links" mode="array">
+            <record.form.ArrayField name="links">
               {(links) => (
                 <FieldSet>
                   <FieldLegend>
@@ -434,14 +431,13 @@ export function TripTaskManager({
                       {m.common_optional_https()}
                     </span>
                   </FieldLegend>
-                  {links.state.value.map((_, index) => (
+                  {links.value.map((_, index) => (
                     <div className="field-row" key={index}>
                       <record.form.Field
                         name={`links[${index}].label`}
-                        validators={{
-                          onBlur: (context) => linkNameError(context, index),
-                          onSubmit: (context) => linkNameError(context, index),
-                        }}
+                        validators={validate((context) => linkNameError(context, index), {
+                          on: ["blur"],
+                        })}
                       >
                         {(field) => (
                           <TextField field={field} label={m.common_name()} maxLength={80} />
@@ -449,10 +445,9 @@ export function TripTaskManager({
                       </record.form.Field>
                       <record.form.Field
                         name={`links[${index}].url`}
-                        validators={{
-                          onBlur: (context) => linkUrlError(context, index),
-                          onSubmit: (context) => linkUrlError(context, index),
-                        }}
+                        validators={validate((context) => linkUrlError(context, index), {
+                          on: ["blur"],
+                        })}
                       >
                         {(field) => (
                           <TextField
@@ -472,7 +467,7 @@ export function TripTaskManager({
                       </Button>
                     </div>
                   ))}
-                  {links.state.value.length < MAX_LINKS && (
+                  {links.value.length < MAX_LINKS && (
                     <Button
                       className="secondary compact"
                       type="button"
@@ -483,7 +478,7 @@ export function TripTaskManager({
                   )}
                 </FieldSet>
               )}
-            </record.form.Field>
+            </record.form.ArrayField>
           </RecordForm>
         )}
       </RecordDialog>

@@ -285,7 +285,8 @@ the three `uv.lock` entries and the `python-travel==` pin in the manifest are in
 - `TRAVEL_ENVIRONMENT=development` without a `TRAVEL_DATABASE_URL` uses a SQLite file built from the models, not from
   the migrations; production is PostgreSQL, so verify schema changes with `alembic upgrade head` and `alembic check`
   against PostgreSQL.
-- `@tanstack/react-form` stays on 1.x in this repo; the 2.0 alpha the other apps use changes the field and submit APIs.
+- `@tanstack/react-form` is pinned to the exact prerelease `2.0.0-alpha.3`. TanStack alpha, beta and rc releases are
+  intended here, so do not move it back to 1.x or flag it as unstable.
 - `openapi-typescript` and `@hey-api/openapi-ts` fail under TypeScript 7; the API types come from Orval only.
 - Keep `.github/` workflows, `scripts/` and the root JSON files formatted with `pnpm format:repo` (CI runs
   `format:repo:check`).

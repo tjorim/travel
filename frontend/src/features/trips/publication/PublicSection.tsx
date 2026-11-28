@@ -107,7 +107,7 @@ export function PublicSection({
           {(field) => (
             <ScopeEditor
               name={m.sharing_what_everyone_can_see()}
-              scope={field.state.value}
+              scope={field.value}
               setScope={(scope) => {
                 field.handleChange(scope);
                 onScopeChange();

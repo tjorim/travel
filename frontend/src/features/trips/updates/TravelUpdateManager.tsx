@@ -5,7 +5,7 @@ import { useFeedback, textNotice, errorNotice } from "@/lib/api/feedback";
 import { Button } from "@/components/ui/button";
 
 import { DateTimeField } from "../records/DateTimeFields";
-import { RecordForm, requiredText, SelectField } from "@/components/forms/fields";
+import { RecordForm, requiredText, SelectField, validate } from "@/components/forms/fields";
 import { AuthoredText, authoredLanguage } from "@/i18n/content-language";
 import { LocalizedField } from "@/components/forms/LocalizedField";
 import { MarkdownField } from "@/components/forms/MarkdownField";
@@ -362,10 +362,7 @@ export function TravelUpdateManager({
             <div className="field-row">
               <record.form.Field
                 name="occurredAt"
-                validators={{
-                  onChange: requiredText(m.updates_enter_the_date_and_time),
-                  onSubmit: requiredText(m.updates_enter_the_date_and_time),
-                }}
+                validators={validate(requiredText(m.updates_enter_the_date_and_time))}
               >
                 {(field) => (
                   <DateTimeField field={field} label={m.updates_date_and_time()} required />

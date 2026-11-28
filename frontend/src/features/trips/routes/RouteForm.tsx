@@ -10,6 +10,7 @@ import {
   TextAreaField,
   TextField,
   TimeZoneField,
+  validate,
 } from "@/components/forms/fields";
 import { DocumentLinksField } from "../records/DocumentLinksField";
 import { LocalizedField } from "@/components/forms/LocalizedField";
@@ -98,29 +99,25 @@ export function RouteForm({
         maxLength={160}
         placeholder={m.routes_without_a_name_the_route_is_called_departure_arrival()}
       />
-      <record.form.Field name="departure" validators={{ onSubmit: departureChosen }}>
+      <record.form.Field name="departure" validators={validate(departureChosen, { on: [] })}>
         {(input) => (
           <PlacePicker
             tripId={tripId}
             label={m.routes_departure()}
-            value={input.state.value}
+            value={input.value}
             onChange={(value) => input.handleChange(value)}
-            error={input.state.meta.errors
-              .map((error) => (typeof error === "function" ? error() : error))
-              .find((error) => typeof error === "string")}
+            error={input.errors.map((error) => error.message).find(Boolean)}
           />
         )}
       </record.form.Field>
-      <record.form.Field name="arrival" validators={{ onSubmit: arrivalChosen }}>
+      <record.form.Field name="arrival" validators={validate(arrivalChosen, { on: [] })}>
         {(input) => (
           <PlacePicker
             tripId={tripId}
             label={m.routes_arrival()}
-            value={input.state.value}
+            value={input.value}
             onChange={(value) => input.handleChange(value)}
-            error={input.state.meta.errors
-              .map((error) => (typeof error === "function" ? error() : error))
-              .find((error) => typeof error === "string")}
+            error={input.errors.map((error) => error.message).find(Boolean)}
           />
         )}
       </record.form.Field>
@@ -236,7 +233,7 @@ export function RouteForm({
             {(input) => (
               <DocumentLinksField
                 documents={documents}
-                value={input.state.value}
+                value={input.value}
                 onChange={input.handleChange}
               />
             )}
@@ -245,7 +242,7 @@ export function RouteForm({
       </Collapsible.Root>
       <record.form.Field
         name="coordinates"
-        validators={{ onBlur: validCoordinates, onSubmit: validCoordinates }}
+        validators={validate(validCoordinates, { on: ["blur"] })}
       >
         {(input) => (
           <FieldSet>
@@ -270,7 +267,7 @@ export function RouteForm({
               onChange={(points) => input.handleChange(JSON.stringify(points))}
             />
             <RouteGeometryEditor
-              coordinates={editableCoordinates(input.state.value)}
+              coordinates={editableCoordinates(input.value)}
               onChange={(coordinates) =>
                 input.handleChange(coordinates.length ? JSON.stringify(coordinates) : "")
               }

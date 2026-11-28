@@ -14,6 +14,7 @@ import {
   SelectField,
   TextAreaField,
   TextField,
+  validate,
 } from "@/components/forms/fields";
 import type { useRecordForm } from "@/hooks/useRecordForm";
 import { useLocale } from "@/i18n/locale";
@@ -89,10 +90,7 @@ export function LocationForm({
       )}
       <record.form.Field
         name="areaId"
-        validators={{
-          onChange: requiredText(m.locations_choose_an_area),
-          onSubmit: requiredText(m.locations_choose_an_area),
-        }}
+        validators={validate(requiredText(m.locations_choose_an_area))}
       >
         {(field) => (
           <SelectField field={field} label={m.common_area()}>
@@ -218,7 +216,7 @@ export function LocationForm({
                     <CheckboxField
                       field={field}
                       label={m.locations_address_sharing_option()}
-                      disabled={!canShareAddress && !field.state.value}
+                      disabled={!canShareAddress && !field.value}
                     />
                   )}
                 </record.form.Field>

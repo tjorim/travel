@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { RecordForm, requiredText, TextField } from "@/components/forms/fields";
+import { RecordForm, requiredText, TextField, validate } from "@/components/forms/fields";
 import { useConfirmation } from "@/hooks/useConfirmation";
 import { useRecordForm } from "@/hooks/useRecordForm";
 import { useLocale } from "@/i18n/locale";
@@ -519,11 +519,8 @@ export function PublicationManager({ trip }: { trip: Trip }) {
             >
               <linkRecord.form.Field
                 name="label"
-                listeners={{ onChange: () => setPreview(null) }}
-                validators={{
-                  onChange: requiredText(m.common_give_the_link_a_name),
-                  onSubmit: requiredText(m.common_give_the_link_a_name),
-                }}
+                listeners={[{ triggers: ["change"], run: () => setPreview(null) }]}
+                validators={validate(requiredText(m.common_give_the_link_a_name))}
               >
                 {(field) => (
                   <TextField
@@ -540,7 +537,7 @@ export function PublicationManager({ trip }: { trip: Trip }) {
                 {(field) => (
                   <ScopeEditor
                     name={m.publication_scope_for_hidden_link()}
-                    scope={field.state.value}
+                    scope={field.value}
                     setScope={(scope) => {
                       field.handleChange(scope);
                       setPreview(null);
