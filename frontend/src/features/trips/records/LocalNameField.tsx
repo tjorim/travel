@@ -37,7 +37,7 @@ export function LocalNameField({
         autoCapitalize="off"
         autoCorrect="off"
         maxLength={120}
-        value={field.state.value ?? ""}
+        value={field.value ?? ""}
         onBlur={field.handleBlur}
         onChange={(event) => field.handleChange(event.target.value)}
       />

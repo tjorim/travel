@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import type { OwnerSession } from "@/lib/auth";
 import { LocalizedField } from "@/components/forms/LocalizedField";
-import { AsyncSearchSelect, TextField } from "@/components/forms/fields";
+import { AsyncSearchSelect, TextField, validate } from "@/components/forms/fields";
 import type { useRecordForm } from "@/hooks/useRecordForm";
 import { useLocale } from "@/i18n/locale";
 import { m } from "@/paraglide/messages.js";
@@ -113,15 +113,15 @@ export function PresentationFields({
             <FieldLabel>{m.media_with_travel_update()}</FieldLabel>
             <AsyncSearchSelect
               ariaLabel={m.media_with_travel_update()}
-              value={field.state.value}
+              value={field.value}
               selectedOption={
-                field.state.value
+                field.value
                   ? {
-                      value: field.state.value,
+                      value: field.value,
                       label:
-                        foundTitles[field.state.value] ??
-                        updates.find((update) => update.id === field.state.value)?.title ??
-                        field.state.value,
+                        foundTitles[field.value] ??
+                        updates.find((update) => update.id === field.value)?.title ??
+                        field.value,
                     }
                   : null
               }
@@ -165,10 +165,7 @@ export function PresentationFields({
         maxLength={300}
       />
       <div className="field-row">
-        <record.form.Field
-          name="focalX"
-          validators={{ onChange: percentage, onSubmit: percentage }}
-        >
+        <record.form.Field name="focalX" validators={validate(percentage)}>
           {(field) => (
             <TextField
               field={field}
@@ -179,10 +176,7 @@ export function PresentationFields({
             />
           )}
         </record.form.Field>
-        <record.form.Field
-          name="focalY"
-          validators={{ onChange: percentage, onSubmit: percentage }}
-        >
+        <record.form.Field name="focalY" validators={validate(percentage)}>
           {(field) => (
             <TextField
               field={field}

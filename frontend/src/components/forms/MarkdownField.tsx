@@ -204,7 +204,7 @@ export function MarkdownField({
   const [previewing, setPreviewing] = useState(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const pendingSelection = useRef<[number, number] | null>(null);
-  const value: string = field.state.value ?? "";
+  const value: string = field.value ?? "";
   const { required, ...rest } = input;
 
   useEffect(() => {

@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { useStore, type AnyFormApi } from "@tanstack/react-form";
+import { useSelector, type AnyFormApi } from "@tanstack/react-form";
 
 import { useLocale } from "@/i18n/locale";
 import { m } from "@/paraglide/messages.js";
@@ -22,8 +22,8 @@ export function SuggestedNamesNotice({
 }) {
   useLocale();
   const fields = localizedNames(name);
-  const nl = useStore(form.store, (state) => String(state.values[fields.nl] ?? ""));
-  const en = useStore(form.store, (state) => String(state.values[fields.en] ?? ""));
+  const nl = useSelector(form.atom, (state) => String(state.values[fields.nl] ?? ""));
+  const en = useSelector(form.atom, (state) => String(state.values[fields.en] ?? ""));
   const pending = pendingNames(names, { nl, en });
   if (!pending) return null;
   return (

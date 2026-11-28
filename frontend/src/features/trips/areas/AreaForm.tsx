@@ -1,5 +1,5 @@
 import type { TranslationFreshness } from "@/api-types";
-import { RecordForm, TextField, TimeZoneField } from "@/components/forms/fields";
+import { RecordForm, TextField, TimeZoneField, validate } from "@/components/forms/fields";
 import { LocalizedField } from "@/components/forms/LocalizedField";
 import { LocalNameField } from "../records/LocalNameField";
 import { SuggestedNamesNotice } from "../records/SuggestedNames";
@@ -98,10 +98,7 @@ export function AreaForm({
             <TextField field={field} label={m.locations_region()} optional maxLength={120} />
           )}
         </record.form.Field>
-        <record.form.Field
-          name="timezone"
-          validators={{ onBlur: knownTimeZone, onSubmit: knownTimeZone }}
-        >
+        <record.form.Field name="timezone" validators={validate(knownTimeZone, { on: ["blur"] })}>
           {(field) => (
             <TimeZoneField
               field={field}
@@ -115,11 +112,9 @@ export function AreaForm({
       <div className="field-row">
         <record.form.Field
           name="latitude"
-          validators={{
-            onChangeListenTo: ["longitude"],
-            onChange: (props) => bothCoordinates(props) ?? latitudeRange(props),
-            onSubmit: (props) => bothCoordinates(props) ?? latitudeRange(props),
-          }}
+          validators={validate((props) => bothCoordinates(props) ?? latitudeRange(props), {
+            watch: ["longitude"],
+          })}
         >
           {(field) => (
             <TextField
@@ -133,10 +128,7 @@ export function AreaForm({
             />
           )}
         </record.form.Field>
-        <record.form.Field
-          name="longitude"
-          validators={{ onChange: longitudeRange, onSubmit: longitudeRange }}
-        >
+        <record.form.Field name="longitude" validators={validate(longitudeRange)}>
           {(field) => (
             <TextField
               field={field}

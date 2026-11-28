@@ -15,6 +15,7 @@ import {
   SearchSelect,
   SelectField,
   TextField,
+  validate,
 } from "@/components/forms/fields";
 import { useDialogFocus, useRecordDialog, type DialogFocusRequest } from "@/hooks/useRecordDialog";
 import { useRecordForm } from "@/hooks/useRecordForm";
@@ -369,10 +370,7 @@ export function DocumentManager({
             <div className="field-row">
               <record.form.Field
                 name="title"
-                validators={{
-                  onChange: requiredText(m.library_give_the_document_a_title),
-                  onSubmit: requiredText(m.library_give_the_document_a_title),
-                }}
+                validators={validate(requiredText(m.library_give_the_document_a_title))}
               >
                 {(field) => (
                   <TextField field={field} label={m.common_title()} required maxLength={160} />
@@ -401,11 +399,9 @@ export function DocumentManager({
                     </FieldLabel>
                     <AsyncSearchSelect
                       ariaLabel={m.documents_trip_optional()}
-                      value={field.state.value}
+                      value={field.value}
                       selectedOption={
-                        field.state.value
-                          ? { value: field.state.value, label: tripTitle(field.state.value) }
-                          : null
+                        field.value ? { value: field.value, label: tripTitle(field.value) } : null
                       }
                       defaultOptions={tripOptions(trips.slice(0, 50))}
                       onChange={field.handleChange}

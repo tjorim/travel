@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 
 import { DateField } from "../records/DateTimeFields";
-import { RecordForm } from "@/components/forms/fields";
+import { RecordForm, validate } from "@/components/forms/fields";
 import { LocalizedField } from "@/components/forms/LocalizedField";
 import { useRecordForm } from "@/hooks/useRecordForm";
 import { ownerKeys } from "@/lib/query/keys";
@@ -211,17 +211,13 @@ export function TripEditor({
             </form.Field>
             <form.Field
               name="endsOn"
-              validators={{
-                onChangeListenTo: ["startsOn"],
-                onChange: ({ value, fieldApi }) =>
+              validators={validate(
+                ({ value, fieldApi }) =>
                   value && value < fieldApi.form.getFieldValue("startsOn")
                     ? m.trips_the_last_travel_day_is_before_the_first()
                     : undefined,
-                onSubmit: ({ value, fieldApi }) =>
-                  value && value < fieldApi.form.getFieldValue("startsOn")
-                    ? m.trips_the_last_travel_day_is_before_the_first()
-                    : undefined,
-              }}
+                { watch: ["startsOn"] },
+              )}
             >
               {(field) => <DateField field={field} label={m.trips_last_travel_day()} optional />}
             </form.Field>

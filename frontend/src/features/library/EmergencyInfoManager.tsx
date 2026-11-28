@@ -5,7 +5,13 @@ import { m } from "@/paraglide/messages.js";
 import { errorNotice, useFeedback, textNotice } from "@/lib/api/feedback";
 import { Button } from "@/components/ui/button";
 
-import { RecordForm, requiredText, SelectField, TextField } from "@/components/forms/fields";
+import {
+  RecordForm,
+  requiredText,
+  SelectField,
+  TextField,
+  validate,
+} from "@/components/forms/fields";
 import { MarkdownField } from "@/components/forms/MarkdownField";
 import { Markdown } from "@/components/Markdown";
 import { useRecordDialog } from "@/hooks/useRecordDialog";
@@ -259,10 +265,7 @@ export function EmergencyInfoManager() {
               </record.form.Field>
               <record.form.Field
                 name="label"
-                validators={{
-                  onChange: requiredText(m.library_give_the_entry_a_label),
-                  onSubmit: requiredText(m.library_give_the_entry_a_label),
-                }}
+                validators={validate(requiredText(m.library_give_the_entry_a_label))}
               >
                 {(field) => (
                   <TextField
@@ -277,10 +280,7 @@ export function EmergencyInfoManager() {
             </div>
             <record.form.Field
               name="value"
-              validators={{
-                onChange: requiredText(m.library_enter_a_value),
-                onSubmit: requiredText(m.library_enter_a_value),
-              }}
+              validators={validate(requiredText(m.library_enter_a_value))}
             >
               {(field) => (
                 <TextField

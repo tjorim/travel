@@ -7,7 +7,12 @@ import { TravelTextarea } from "@/components/ui/TravelTextarea";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import type { AnyFieldApi } from "@tanstack/react-form";
+import type {
+  AnyFieldApi,
+  FieldValidator,
+  FieldValidatorContext,
+  ValidationIssue,
+} from "@tanstack/react-form";
 import {
   createContext,
   useEffect,
@@ -33,7 +38,7 @@ type ServerErrors = Record<string, string>;
 export const ServerFieldErrors = createContext<ServerErrors>({});
 
 export type RecordFormState = {
-  form: { handleSubmit: () => Promise<void> };
+  form: { handleSubmit: () => Promise<unknown> };
   formRef: RefObject<HTMLFormElement | null>;
   serverError: string | null;
   serverFieldErrors: ServerErrors;
@@ -104,12 +109,8 @@ export function useFieldErrors(field: AnyFieldApi, companion?: AnyFieldApi) {
   const serverErrors = useContext(ServerFieldErrors);
   const server = serverErrors[field.name] ?? (companion ? serverErrors[companion.name] : undefined);
   const errors = [
-    ...[...field.state.meta.errors, ...(companion?.state.meta.errors ?? [])].map((error: unknown) =>
-      typeof error === "function"
-        ? error()
-        : typeof error === "string"
-          ? error
-          : ((error as { message?: string } | null)?.message ?? ""),
+    ...[...field.errors, ...(companion?.errors ?? [])].map(
+      (error: ValidationIssue | null | undefined) => error?.message ?? "",
     ),
     server ?? "",
   ].filter(Boolean);
@@ -151,7 +152,7 @@ export function TextField({
       </FieldLabel>
       <Input
         {...rest}
-        value={field.state.value ?? ""}
+        value={field.value ?? ""}
         aria-required={required || undefined}
         onBlur={field.handleBlur}
         onChange={(event) => field.handleChange(event.target.value)}
@@ -182,7 +183,7 @@ export function TimeZoneField({
       <SuggestInput
         {...rest}
         suggestions={timeZones}
-        value={field.state.value ?? ""}
+        value={field.value ?? ""}
         aria-required={required || undefined}
         onBlur={field.handleBlur}
         onChange={field.handleChange}
@@ -212,7 +213,7 @@ export function TextAreaField({
       </FieldLabel>
       <TravelTextarea
         {...rest}
-        value={field.state.value ?? ""}
+        value={field.value ?? ""}
         aria-required={required || undefined}
         onBlur={field.handleBlur}
         onChange={(event) => field.handleChange(event.target.value)}
@@ -240,7 +241,7 @@ export function SelectField({
         </span>
       </FieldLabel>
       <SearchSelect
-        value={field.state.value ?? ""}
+        value={field.value ?? ""}
         isDisabled={disabled}
         onChange={field.handleChange}
         onBlur={field.handleBlur}
@@ -253,9 +254,38 @@ export function SelectField({
   );
 }
 
+type LazyMessage = string | (() => string);
+
+/** An error whose text is read when it is shown, so a stored error follows a language switch. */
+export const lazyIssue = (message: LazyMessage): ValidationIssue => ({
+  get message() {
+    return typeof message === "function" ? message() : message;
+  },
+});
+
+/**
+ * A field validator from a check that returns an error message (or a function giving it) or nothing.
+ * It runs on `on` (change by default) and always on submit; `watch` re-runs it when those fields change.
+ */
+export function validate(
+  check: (context: FieldValidatorContext<any, any, any>) => LazyMessage | false | null | undefined,
+  { on = ["change"], watch }: { on?: Array<"change" | "blur">; watch?: string[] } = {},
+): FieldValidator<any, any, any>[] {
+  return [
+    {
+      run: (context) => {
+        const message = check(context);
+        return message ? lazyIssue(message) : undefined;
+      },
+      triggers: on,
+      watchFields: watch,
+    },
+  ];
+}
+
 /** The value is required once trimmed. */
 export const requiredText =
-  (message: string | (() => string)) =>
+  (message: LazyMessage) =>
   ({ value }: { value: string }) =>
     value.trim() ? undefined : message;
 
@@ -273,7 +303,7 @@ export function CheckboxField({
       <FieldLabel className={className}>
         <TravelCheckbox
           {...input}
-          checked={Boolean(field.state.value)}
+          checked={Boolean(field.value)}
           onBlur={field.handleBlur}
           onCheckedChange={(checked) => field.handleChange(checked)}
         />

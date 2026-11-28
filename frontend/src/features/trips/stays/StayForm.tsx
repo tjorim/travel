@@ -2,7 +2,13 @@ import { AdvancedSection } from "../records/AdvancedSection";
 import { DateField, TimeField } from "../records/DateTimeFields";
 import { DocumentLinksField } from "../records/DocumentLinksField";
 import { Button } from "@/components/ui/button";
-import { RecordForm, requiredText, SelectField, TextField } from "@/components/forms/fields";
+import {
+  RecordForm,
+  requiredText,
+  SelectField,
+  TextField,
+  validate,
+} from "@/components/forms/fields";
 import { MarkdownField } from "@/components/forms/MarkdownField";
 import type { useRecordForm } from "@/hooks/useRecordForm";
 import { useLocale } from "@/i18n/locale";
@@ -102,7 +108,7 @@ export function StayForm({
       </record.form.Subscribe>
       <record.form.Subscribe selector={(state) => accommodationOf(state.values)}>
         {(accommodation) => (
-          <record.form.Field name="areaId" validators={{ onSubmit: areaRequired }}>
+          <record.form.Field name="areaId" validators={validate(areaRequired, { on: [] })}>
             {(field) => (
               <>
                 <SelectField
@@ -170,26 +176,22 @@ export function StayForm({
       <div className="field-row">
         <record.form.Field
           name="checkInDate"
-          validators={{
-            onChange: requiredText(m.stays_choose_the_first_night),
-            onSubmit: requiredText(m.stays_choose_the_first_night),
-          }}
-          listeners={{
-            onChange: ({ value }) => {
-              if (value && String(record.form.getFieldValue("checkOutDate")) <= value)
-                record.form.setFieldValue("checkOutDate", addDays(value, 1));
+          validators={validate(requiredText(m.stays_choose_the_first_night))}
+          listeners={[
+            {
+              triggers: ["change"],
+              run: ({ value }) => {
+                if (value && String(record.form.getFieldValue("checkOutDate")) <= value)
+                  record.form.setFieldValue("checkOutDate", addDays(value, 1));
+              },
             },
-          }}
+          ]}
         >
           {(field) => <DateField field={field} label={m.stays_first_night_check_in()} required />}
         </record.form.Field>
         <record.form.Field
           name="checkOutDate"
-          validators={{
-            onChangeListenTo: ["checkInDate"],
-            onChange: checkOutAfterCheckIn,
-            onSubmit: checkOutAfterCheckIn,
-          }}
+          validators={validate(checkOutAfterCheckIn, { watch: ["checkInDate"] })}
         >
           {(field) => <DateField field={field} label={m.stays_check_out_morning()} required />}
         </record.form.Field>
@@ -273,10 +275,7 @@ export function StayForm({
             />
           )}
         </record.form.Field>
-        <record.form.Field
-          name="websiteUrl"
-          validators={{ onBlur: httpsOnly, onSubmit: httpsOnly }}
-        >
+        <record.form.Field name="websiteUrl" validators={validate(httpsOnly, { on: ["blur"] })}>
           {(field) => (
             <TextField
               field={field}
@@ -326,7 +325,7 @@ export function StayForm({
         {(field) => (
           <DocumentLinksField
             documents={documents}
-            value={field.state.value}
+            value={field.value}
             onChange={field.handleChange}
           />
         )}

@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Collapsible } from "@/components/ui/collapsible";
-import { useStore } from "@tanstack/react-form";
+import { useSelector } from "@tanstack/react-form";
 import { ChevronDownIcon, LockIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { authoredLanguage, type ContentLanguage } from "@/i18n/content-language";
@@ -8,7 +8,7 @@ import { flushSync } from "react-dom";
 
 import { decodeSubject } from "@/lib/auth";
 import { useAuth } from "@/app/providers/auth-context";
-import { requiredText, TextField } from "@/components/forms/fields";
+import { requiredText, TextField, validate } from "@/components/forms/fields";
 import { DateTimeField } from "../records/DateTimeFields";
 import { MarkdownField } from "@/components/forms/MarkdownField";
 import { blockUnreadableEntries, UNREADABLE_ENTRY } from "@/lib/unreadable-entry";
@@ -170,7 +170,8 @@ function OwnerCaptureDialog({
   });
   const draft = record.values;
   const { form } = record;
-  const draftTripId = useStore(form.store, (state) => state.values.tripId);
+  const draftTripId = useSelector(form.atom, (state) => state.values.tripId);
+  const submissionAttempts = useSelector(form.atom, (state) => state.submissionAttempts);
   const selectedTrip = useMemo(
     () => trips.find((trip) => trip.id === draftTripId) ?? null,
     [draftTripId, trips],
@@ -409,7 +410,7 @@ function OwnerCaptureDialog({
     );
   }
 
-  const clearSaveState = { onChange: () => setSaveState("") };
+  const clearSaveState = [{ run: () => setSaveState(""), triggers: ["change" as const] }];
   const dialogTitle = lockedTrip
     ? m.capture_title_in_trip({ trip: lockedTrip.title })
     : draft.updateId
@@ -422,9 +423,7 @@ function OwnerCaptureDialog({
     if (!moreOpen && record.formRef.current?.querySelector(`[${UNREADABLE_ENTRY}]`))
       flushSync(() => setMoreOpen(true));
     if (blockUnreadableEntries(record.formRef.current)) return;
-    void form.handleSubmit().then(() => {
-      if (form.getFieldMeta("occurredAt")?.errors.length) setMoreOpen(true);
-    });
+    void form.handleSubmit();
   }
 
   return (
@@ -491,10 +490,7 @@ function OwnerCaptureDialog({
             <form.Field
               name="title"
               listeners={clearSaveState}
-              validators={{
-                onChange: requiredText(m.updates_give_the_travel_update_a_title),
-                onSubmit: requiredText(m.updates_give_the_travel_update_a_title),
-              }}
+              validators={validate(requiredText(m.updates_give_the_travel_update_a_title))}
             >
               {(field) => (
                 <TextField
@@ -539,18 +535,22 @@ function OwnerCaptureDialog({
                 <form.Field
                   name="occurredAt"
                   listeners={clearSaveState}
-                  validators={{
-                    onChange: requiredText(m.updates_enter_the_date_and_time),
-                    onSubmit: requiredText(m.updates_enter_the_date_and_time),
-                  }}
+                  validators={validate(requiredText(m.updates_enter_the_date_and_time))}
                 >
                   {(field) => (
-                    <DateTimeField
-                      field={field}
-                      label={m.updates_date_and_time()}
-                      required
-                      stacked
-                    />
+                    <>
+                      <OpenWhenInvalid
+                        invalid={field.errors.length > 0}
+                        attempts={submissionAttempts}
+                        setOpen={setMoreOpen}
+                      />
+                      <DateTimeField
+                        field={field}
+                        label={m.updates_date_and_time()}
+                        required
+                        stacked
+                      />
+                    </>
                   )}
                 </form.Field>
                 <p className="help">
@@ -625,6 +625,22 @@ function OwnerCaptureDialog({
       {confirmation.dialog}
     </RecordDialog>
   );
+}
+
+/** Opens the folded "More" section when a field inside it is the reason a submit failed. */
+function OpenWhenInvalid({
+  invalid,
+  attempts,
+  setOpen,
+}: {
+  invalid: boolean;
+  attempts: number;
+  setOpen: (open: boolean) => void;
+}) {
+  useEffect(() => {
+    if (invalid && attempts > 0) setOpen(true);
+  }, [invalid, attempts, setOpen]);
+  return null;
 }
 
 function ConnectionStatus({ connection }: { connection: boolean }) {

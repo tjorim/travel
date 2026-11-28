@@ -1,4 +1,4 @@
-import { SelectField, TextField } from "@/components/forms/fields";
+import { SelectField, TextField, validate } from "@/components/forms/fields";
 import type { useRecordForm } from "@/hooks/useRecordForm";
 import { useLocale } from "@/i18n/locale";
 import { m } from "@/paraglide/messages.js";
@@ -27,10 +27,7 @@ export function CopyCreateFields({
         )}
       </record.form.Field>
       {mediaKind === "photo" && (
-        <record.form.Field
-          name="maxDimension"
-          validators={{ onChange: dimensionInRange, onSubmit: dimensionInRange }}
-        >
+        <record.form.Field name="maxDimension" validators={validate(dimensionInRange)}>
           {(field) => (
             <TextField
               field={field}
@@ -49,7 +46,7 @@ export function CopyCreateFields({
             <Field className="contents">
               <FieldLabel className="scope-choice">
                 <TravelCheckbox
-                  checked={field.state.value}
+                  checked={field.value}
                   onCheckedChange={(checked) => field.handleChange(checked)}
                 />
                 {m.media_remove_audio()}

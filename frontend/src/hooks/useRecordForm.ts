@@ -1,6 +1,6 @@
 import { flushSync } from "react-dom";
 import { useLocale } from "@/i18n/locale";
-import { useForm, useStore } from "@tanstack/react-form";
+import { useForm, useSelector } from "@tanstack/react-form";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { readRecovery, recordRecoveryKey, serializableRecord } from "@/lib/record-recovery";
@@ -87,8 +87,8 @@ export function useRecordForm<TValues extends Record<string, unknown>, TResult =
     },
   });
 
-  const values = useStore(form.store, (state) => state.values);
-  const dirty = useStore(form.store, (state) => !state.isDefaultValue);
+  const values = useSelector(form.atom, (state) => state.values);
+  const dirty = useSelector(form.atom, (state) => !state.isDefaultValue);
 
   useEditGuard(dirty, pending, () => {
     form.reset(baseline.current);

@@ -51,6 +51,15 @@
       "commitMessagePrefix": "deps(backend):"
     },
     {
+      "description": [
+        "TanStack Form 2.0 alpha, beta and rc releases are intended and pinned exactly, like the other apps"
+      ],
+      "matchDatasources": ["npm"],
+      "matchPackageNames": ["@tanstack/react-form"],
+      "rangeStrategy": "pin",
+      "ignoreUnstable": false
+    },
+    {
       "description": ["Review Redact runtime updates separately while its API is pre-1.0"],
       "matchDatasources": ["npm"],
       "matchPackageNames": ["@tanstack/redact"],
