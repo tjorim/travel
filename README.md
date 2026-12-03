@@ -101,7 +101,10 @@ authenticates a request bearing exactly that token as a fixed development owner;
 startup refuses it outside `TRAVEL_ENVIRONMENT=development`. Apply schema changes with
 `uv run alembic upgrade head`. Central deployment, PostgreSQL credentials,
 backup coverage, media storage and Caddy routing live in the `apps` repository
-(apps#215, apps#219 and apps#220).
+(apps#215, apps#219 and apps#220). Behind a reverse proxy, set
+`TRAVEL_RATE_LIMIT_TRUSTED_PROXY_IP` to the proxy's private address and have the
+proxy send the client address as `X-Real-IP`; see
+[visitor rate limits](backend/README.md#visitor-rate-limits).
 
 Draft translation between Dutch and English is off until
 `TRAVEL_TRANSLATION_API_BASE` names the internal, on-demand LibreTranslate

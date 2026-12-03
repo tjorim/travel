@@ -3,11 +3,20 @@
 from limits import parse_many
 from starlette.requests import Request
 
+from app.core import request_limits
 from app.core.config import settings
 from app.core.request_limits import RateLimitExceeded, RequestRateLimiter
-from app.core.request_limits import get_client_ip as get_client_ip
 
-limiter = RequestRateLimiter(settings.rate_limit_default, enabled=settings.rate_limit_enabled)
+limiter = RequestRateLimiter(
+    settings.rate_limit_default,
+    enabled=settings.rate_limit_enabled,
+    trusted_proxy=settings.rate_limit_trusted_proxy_ip,
+)
+
+
+def get_client_ip(request: Request) -> str:
+    """The client key under the configured trusted proxy, shared with the failed-authentication limit."""
+    return request_limits.get_client_ip(request, limiter.trusted_proxy)
 
 
 def retry_after_seconds(request: Request, error: RateLimitExceeded) -> int:

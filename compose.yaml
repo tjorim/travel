@@ -4,6 +4,10 @@
 services:
   caddy:
     image: caddy:2-alpine
+    networks:
+      default:
+        # Fixed, so the API can be told which peer's X-Real-IP to believe.
+        ipv4_address: 172.31.46.2
     ports:
       - "80:80"
       - "443:443"
@@ -55,6 +59,8 @@ services:
       # from the request's Host header.
       TRAVEL_VISITOR_SHELL_DIR: /srv/travel-admin
       TRAVEL_PUBLIC_APP_URL: https://localhost
+      # Caddy's fixed address above; without it every visitor shares one rate limit bucket.
+      TRAVEL_RATE_LIMIT_TRUSTED_PROXY_IP: 172.31.46.2
       TRAVEL_OIDC_ISSUER_URL: https://auth.tjor.im/realms/travel
       TRAVEL_OIDC_JWKS_URL: https://auth.tjor.im/realms/travel/protocol/openid-connect/certs
     expose:
@@ -68,6 +74,15 @@ services:
       - travel_media:/var/lib/travel/media
       - ./frontend/dist:/srv/travel-admin:ro
     restart: unless-stopped
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.31.46.0/24
+          gateway: 172.31.46.1
+          # Dynamic addresses come from the upper half, so no other service can take Caddy's fixed one first.
+          ip_range: 172.31.46.128/25
 
 volumes:
   caddy_data:

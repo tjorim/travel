@@ -8,6 +8,8 @@ from limits import parse_many
 from pydantic import AnyHttpUrl, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.core.request_limits import trusted_proxy_address
+
 
 class Settings(BaseSettings):
     environment: str = "production"
@@ -120,6 +122,9 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True
     rate_limit_default: str = "300/minute"
     rate_limit_shared: str = "120/minute"
+    # The one private address of the reverse proxy whose X-Real-IP names the client
+    # (TRAVEL_RATE_LIMIT_TRUSTED_PROXY_IP). Empty keys every client on the socket peer.
+    rate_limit_trusted_proxy_ip: str = ""
 
     # Failed bearer-token verifications one client may make on the owner API and the MCP route before it is refused
     # with 429 until the window ends (#46). Counters are in-process (see app.core.authlimit).
@@ -133,6 +138,11 @@ class Settings(BaseSettings):
     def validate_rate_limit_notation(cls, value: str) -> str:
         parse_many(value)
         return value
+
+    @field_validator("rate_limit_trusted_proxy_ip")
+    @classmethod
+    def validate_trusted_proxy_ip(cls, value: str) -> str:
+        return trusted_proxy_address(value)
 
     @model_validator(mode="before")
     @classmethod

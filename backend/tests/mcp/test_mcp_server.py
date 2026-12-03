@@ -27,6 +27,7 @@ from app import main as app_main
 from app import schemas
 from app.core.authlimit import failed_authentication
 from app.core.config import Settings, settings
+from app.core.ratelimit import limiter
 from app.db.base import Base
 from app.mcp import (
     MCP_TOOL_CAPABILITIES,
@@ -627,18 +628,19 @@ def _mcp_verifier(application: FastAPI) -> OutageAwareJWTVerifier:
 
 
 def test_mcp_clients_are_counted_by_trusted_proxy_address_and_ipv6_prefix(
-    mcp_limited: tuple[FastAPI, RSAKeyPair],
+    mcp_limited: tuple[FastAPI, RSAKeyPair], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(limiter, "trusted_proxy", "10.0.0.2")
     application, _ = mcp_limited
     with _mcp_client(application, "10.0.0.2", **{"X-Real-IP": "198.51.100.7"}) as proxied:
         _forge_until_limited(proxied)
         assert proxied.post("/mcp/", json=WHOAMI_CALL, headers=_bearer(RSAKeyPair.generate())).status_code == 429
     with _mcp_client(application, "10.0.0.2", **{"X-Real-IP": "198.51.100.8"}) as other:
         assert other.post("/mcp/", json=WHOAMI_CALL, headers=_bearer(RSAKeyPair.generate())).status_code == 401
-    # A public peer's X-Real-IP is ignored, so it cannot name another bucket.
-    with _mcp_client(application, "8.8.4.4", **{"X-Real-IP": "198.51.100.8"}) as public:
-        _forge_until_limited(public)
-    with _mcp_client(application, "8.8.4.4", **{"X-Real-IP": "198.51.100.9"}) as spoofing:
+    # Another private peer's X-Real-IP is ignored, so it cannot name another bucket.
+    with _mcp_client(application, "10.0.0.3", **{"X-Real-IP": "198.51.100.8"}) as neighbour:
+        _forge_until_limited(neighbour)
+    with _mcp_client(application, "10.0.0.3", **{"X-Real-IP": "198.51.100.9"}) as spoofing:
         assert spoofing.post("/mcp/", json=WHOAMI_CALL, headers=_bearer(RSAKeyPair.generate())).status_code == 429
     with _mcp_client(application, "2001:db8:1:2::1") as subscriber:
         _forge_until_limited(subscriber)

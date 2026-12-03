@@ -7,7 +7,8 @@ storage backend before scaling workers or replicas.
 import math
 import time
 from collections.abc import Awaitable, Callable, Iterable
-from ipaddress import IPv6Address, ip_address, ip_network
+from contextlib import suppress
+from ipaddress import IPv4Address, IPv6Address, ip_address, ip_network
 from typing import Any
 
 from fastapi.routing import APIRoute
@@ -21,34 +22,60 @@ from starlette.routing import compile_path
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 
-def _client_key(value: str) -> str:
+def _parse_address(value: str) -> IPv4Address | IPv6Address:
+    """Parse an address, reading an IPv4-mapped IPv6 form as its IPv4 address."""
     address = ip_address(value)
+    if isinstance(address, IPv6Address) and address.ipv4_mapped is not None:
+        return address.ipv4_mapped
+    return address
+
+
+def _client_key(value: str) -> str:
+    address = _parse_address(value)
     if isinstance(address, IPv6Address):
-        if address.ipv4_mapped is not None:
-            return str(address.ipv4_mapped)
         return str(ip_network(f"{address}/64", strict=False).network_address)
     return str(address)
 
 
-def get_client_ip(request: Request) -> str:
-    """Trust X-Real-IP only from a private immediate proxy; validate its value.
+def trusted_proxy_address(value: str) -> str:
+    """Normalise a configured proxy address; empty trusts no proxy.
 
-    These APIs are exposed only on the private Docker network behind Caddy.
-    A missing/malformed forwarded value falls back to the peer. IPv6 /64s
-    share one bucket, and IPv4-mapped addresses share their IPv4 bucket.
+    Only the single private address of the proxy qualifies: not a network, a
+    hostname, a public, loopback, unspecified or scoped address.
+    """
+    if not value:
+        return ""
+    address = _parse_address(value)
+    if (
+        not address.is_private
+        or address.is_loopback
+        or address.is_unspecified
+        or (isinstance(address, IPv6Address) and address.scope_id is not None)
+    ):
+        raise ValueError("Expected the private IP address of the reverse proxy")
+    return str(address)
+
+
+def get_client_ip(request: Request, trusted_proxy: str) -> str:
+    """The rate limit key: the socket peer, or X-Real-IP from the trusted proxy.
+
+    ``trusted_proxy`` is a ``trusted_proxy_address`` result. X-Real-IP counts
+    only when the peer is exactly that address and sends one well-formed value;
+    anything else keys on the peer. IPv6 /64s share one bucket, and IPv4-mapped
+    addresses share their IPv4 bucket. The server must not rewrite the peer
+    from forwarding headers (uvicorn ``--no-proxy-headers``).
     """
     peer = request.client.host if request.client and request.client.host else "unknown"
     try:
-        address = ip_address(peer)
+        address = _parse_address(peer)
     except ValueError:
         return peer
-    if isinstance(address, IPv6Address) and address.ipv4_mapped is not None:
-        address = address.ipv4_mapped
-    if address.is_private:
-        try:
-            return _client_key(request.headers.get("x-real-ip", "").strip())
-        except ValueError:
-            pass
+    if trusted_proxy and str(address) == trusted_proxy:
+        forwarded = request.headers.getlist("x-real-ip")
+        # A scoped address ("%zone") is local to one host, never a visitor's.
+        if len(forwarded) == 1 and "%" not in forwarded[0]:
+            with suppress(ValueError):
+                return _client_key(forwarded[0].strip())
     return _client_key(peer)
 
 
@@ -83,8 +110,16 @@ class RateLimitExceeded(HTTPException):
 
 
 class RequestRateLimiter:
-    def __init__(self, limit: str, *, enabled: bool = True, exempt_routes: Iterable[Callable[..., Any]] = ()) -> None:
+    def __init__(
+        self,
+        limit: str,
+        *,
+        trusted_proxy: str,
+        enabled: bool = True,
+        exempt_routes: Iterable[Callable[..., Any]] = (),
+    ) -> None:
         self.enabled = enabled
+        self.trusted_proxy = trusted_proxy_address(trusted_proxy)
         self.limits = parse_many(limit)
         if not self.limits or any(item.amount <= 0 or item.get_expiry() <= 0 for item in self.limits):
             raise ValueError("Rate limits must be positive")
@@ -118,7 +153,7 @@ class RequestRateLimiter:
         checked.add(identity)
         if not self.enabled or request.scope.get("endpoint") in self.exempt_routes:
             return
-        identifiers = (get_client_ip(request), scope or route_template(request))
+        identifiers = (get_client_ip(request, self.trusted_proxy), scope or route_template(request))
         windows = []
         for item in self.limits:
             allowed = self.strategy.hit(item, *identifiers)

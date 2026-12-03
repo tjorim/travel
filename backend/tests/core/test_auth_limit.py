@@ -14,6 +14,7 @@ from starlette.requests import Request
 from app.core import authlimit
 from app.core.authlimit import FailedAuthenticationLimiter, failed_authentication
 from app.core.config import Settings, settings
+from app.core.ratelimit import limiter
 from app.db.base import Base
 from app.db.session import get_session
 from app.main import app
@@ -21,6 +22,7 @@ from tests.core.test_auth import StaticJwksClient, token_for
 
 ISSUER = "https://auth.example.test/realms/travel"
 LIMIT = 3
+PROXY = "172.30.52.2"
 
 engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
 TestingSessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False)
@@ -41,6 +43,11 @@ def database() -> Generator[None]:
     app.dependency_overrides[get_session] = override_session
     yield
     app.dependency_overrides.clear()
+
+
+@pytest.fixture(autouse=True)
+def proxy(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(limiter, "trusted_proxy", PROXY)
 
 
 @pytest.fixture
@@ -136,20 +143,20 @@ def test_unconfigured_validation_is_not_counted(identity: rsa.RSAPrivateKey, mon
 
 
 def test_clients_are_counted_separately_by_trusted_proxy_address(identity: rsa.RSAPrivateKey) -> None:
-    proxy = client("10.0.0.2", **{"X-Real-IP": "198.51.100.7"})
+    proxy = client(PROXY, **{"X-Real-IP": "198.51.100.7"})
     exhaust(proxy)
 
     assert proxy.get("/api/trips", headers=forged()).status_code == 429
-    other = client("10.0.0.2", **{"X-Real-IP": "198.51.100.8"})
+    other = client(PROXY, **{"X-Real-IP": "198.51.100.8"})
     assert other.get("/api/trips", headers=forged()).status_code == 401
     assert client().get("/api/trips", headers=forged()).status_code == 401
 
 
-def test_a_public_peer_cannot_dodge_the_limit_with_a_forwarded_address(identity: rsa.RSAPrivateKey) -> None:
-    exhaust(client(**{"X-Real-IP": "198.51.100.1"}))
+@pytest.mark.parametrize("peer", ["8.8.8.8", "172.30.52.3"])
+def test_another_peer_cannot_dodge_the_limit_with_a_forwarded_address(identity: rsa.RSAPrivateKey, peer: str) -> None:
+    exhaust(client(peer, **{"X-Real-IP": "198.51.100.1"}))
 
-    assert client(**{"X-Real-IP": "198.51.100.2"}).get("/api/trips", headers=forged()).status_code == 429
-    assert client(**{"X-Real-IP": "198.51.100.2"}).get("/api/trips", headers=forged()).status_code == 429
+    assert client(peer, **{"X-Real-IP": "198.51.100.2"}).get("/api/trips", headers=forged()).status_code == 429
 
 
 def test_an_ipv6_subscriber_shares_one_bucket_across_its_prefix(identity: rsa.RSAPrivateKey) -> None:
@@ -157,7 +164,7 @@ def test_an_ipv6_subscriber_shares_one_bucket_across_its_prefix(identity: rsa.RS
 
     assert client("2001:db8:1:2:ffff::9").get("/api/trips", headers=forged()).status_code == 429
     assert client("2001:db8:1:3::1").get("/api/trips", headers=forged()).status_code == 401
-    behind_proxy = client("10.0.0.2", **{"X-Real-IP": "2001:db8:1:2::77"})
+    behind_proxy = client(PROXY, **{"X-Real-IP": "2001:db8:1:2::77"})
     assert behind_proxy.get("/api/trips", headers=forged()).status_code == 429
 
 

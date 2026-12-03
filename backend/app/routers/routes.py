@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.auth import current_subject
+from app.core.config import settings
 from app.core.errors import ApiException
 from app.core.request_limits import RequestRateLimiter
 from app.db.session import get_session
@@ -63,7 +64,7 @@ def delete_route(trip_id: Identifier, route_id: Identifier, session: SessionDep,
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-track_import_limiter = RequestRateLimiter("6/minute; 30/hour")
+track_import_limiter = RequestRateLimiter("6/minute; 30/hour", trusted_proxy=settings.rate_limit_trusted_proxy_ip)
 
 
 @router.post("/route-line-import", response_model=GeoJsonLineString)

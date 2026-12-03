@@ -18,7 +18,7 @@ from app.core.request_limits import (
 
 
 def build_app(limit="2/minute"):
-    limiter = RequestRateLimiter(limit)
+    limiter = RequestRateLimiter(limit, trusted_proxy="")
 
     async def enforce(request: Request):
         limiter.check(request)
@@ -159,10 +159,14 @@ def peer(address, forwarded=None):
 
 
 def test_client_keys_validate_forwarded_addresses_and_bound_ipv6_rotation():
-    assert get_client_ip(peer("8.8.8.8", "1.1.1.1")) == "8.8.8.8"
-    assert get_client_ip(peer("10.0.0.1", "not an IP")) == "10.0.0.1"
-    assert get_client_ip(peer("10.0.0.1", "::ffff:1.1.1.1")) == "1.1.1.1"
-    assert get_client_ip(peer("10.0.0.1", "2001:db8:1:2::1")) == get_client_ip(peer("10.0.0.1", "2001:db8:1:2::ffff"))
+    def key(address, forwarded):
+        return get_client_ip(peer(address, forwarded), "10.0.0.1")
+
+    assert key("8.8.8.8", "1.1.1.1") == "8.8.8.8"
+    assert key("10.0.0.2", "1.1.1.1") == "10.0.0.2"
+    assert key("10.0.0.1", "not an IP") == "10.0.0.1"
+    assert key("10.0.0.1", "::ffff:1.1.1.1") == "1.1.1.1"
+    assert key("10.0.0.1", "2001:db8:1:2::1") == key("10.0.0.1", "2001:db8:1:2::ffff")
 
 
 def test_clients_have_separate_buckets():
@@ -193,7 +197,7 @@ def test_multiple_windows_report_the_longest_exhausted_retry_and_expire(monkeypa
 @pytest.mark.parametrize("value", ["often", "0/minute"])
 def test_invalid_configuration_fails_at_startup(value):
     with pytest.raises(ValueError):
-        RequestRateLimiter(value)
+        RequestRateLimiter(value, trusted_proxy="")
 
 
 def test_empty_router_path_keeps_its_inclusion_prefix():
