@@ -202,7 +202,19 @@ def test_settings_accept_a_private_proxy_address(configured: str, stored: str) -
 
 
 @pytest.mark.parametrize(
-    "value", ["8.8.8.8", "caddy", "172.30.52.0/24", " ", "127.0.0.1", "::1", "0.0.0.0", "::", "fe80::1%eth0"]
+    "value",
+    [
+        "8.8.8.8",
+        "caddy",
+        "172.30.52.0/24",
+        " ",
+        "127.0.0.1",
+        "::1",
+        "0.0.0.0",
+        "::",
+        "fe80::1%eth0",
+        f"::ffff:{PROXY}%eth0",
+    ],
 )
 def test_settings_reject_a_proxy_address_that_is_not_one_private_address(value: str) -> None:
     with pytest.raises(ValidationError, match="rate_limit_trusted_proxy_ip"):
