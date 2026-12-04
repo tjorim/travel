@@ -122,8 +122,9 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True
     rate_limit_default: str = "300/minute"
     rate_limit_shared: str = "120/minute"
-    # The one private address of the reverse proxy whose X-Real-IP names the client
-    # (TRAVEL_RATE_LIMIT_TRUSTED_PROXY_IP). Empty keys every client on the socket peer.
+    # The one private address of the reverse proxy whose X-Real-IP names the client and
+    # whose X-Forwarded-Proto sets the request scheme (TRAVEL_RATE_LIMIT_TRUSTED_PROXY_IP).
+    # Empty keys every client on the socket peer and keeps its scheme.
     rate_limit_trusted_proxy_ip: str = ""
 
     # Failed bearer-token verifications one client may make on the owner API and the MCP route before it is refused

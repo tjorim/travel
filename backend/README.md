@@ -330,6 +330,13 @@ the setting names the proxy; otherwise every visitor shares the proxy's
 address. The server must keep the socket peer, so run uvicorn with
 `--no-proxy-headers`, as `backend/Dockerfile` does.
 
+The same peer, and only it, also sets the request scheme: when it sends
+`X-Forwarded-Proto` exactly once, as `http` or `https`, slash redirects and any
+generated URL use that scheme (`app/core/forwarded_proto.py`, #497). The client
+address and host are not taken from forwarding headers, and this works with rate
+limiting switched off. Without the setting a proxy that terminates TLS leaves
+those URLs on `http://`. Caddy's `reverse_proxy` sends the header itself.
+
 Counters are held in process memory. Each uvicorn worker would keep its own, so
 the effective limit is multiplied by the worker count and a restart clears
 them. `backend/Dockerfile` runs one worker; running more requires moving the
@@ -508,7 +515,7 @@ VPS activation is tracked in [apps#275](https://github.com/tjorim/apps/issues/27
 | `TRAVEL_RATE_LIMIT_ENABLED` | Per-client limits on the anonymous `/public/*` and `/shared/*` routes and on failed owner/MCP authentication (default `true`). See "Visitor rate limits". |
 | `TRAVEL_RATE_LIMIT_DEFAULT` | Limit shared by all `/public/*` routes of one client, in `limits` notation (default `300/minute`; `30/minute;300/hour` combines windows). |
 | `TRAVEL_RATE_LIMIT_SHARED` | Stricter limit shared by all `/shared/{token}*` routes of one client (default `120/minute`), which bounds probing of unlisted tokens. |
-| `TRAVEL_RATE_LIMIT_TRUSTED_PROXY_IP` | The one private IP address of the reverse proxy whose `X-Real-IP` names the client, such as Caddy's fixed container address. Empty (default) keys on the socket peer. Startup rejects anything else: a hostname, a network, or a public, loopback or unspecified address. |
+| `TRAVEL_RATE_LIMIT_TRUSTED_PROXY_IP` | The one private IP address of the reverse proxy whose `X-Real-IP` names the client and whose `X-Forwarded-Proto` sets the request scheme, such as Caddy's fixed container address. Empty (default) keys on the socket peer and keeps its scheme. Startup rejects anything else: a hostname, a network, or a public, loopback or unspecified address. |
 | `TRAVEL_AUTH_FAILURE_LIMIT` | Failed bearer-token verifications one client may make per window on the owner API and MCP route before a `429` (default `20`). Also disabled by `TRAVEL_RATE_LIMIT_ENABLED=false`. See "Failed authentication limit". |
 | `TRAVEL_AUTH_FAILURE_WINDOW_SECONDS` | Length of that window, and the longest a throttled client waits (default `60`). |
 | `TRAVEL_MEDIA_STORAGE_ROOT` | Filesystem root for the local object-storage adapter; production points this at the backed-up VPS media volume, never Git. |

@@ -9,6 +9,7 @@ from fastmcp.utilities.lifespan import combine_lifespans
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.auth import current_subject
+from app.core.config import settings
 from app.core.errors import (
     Refusal,
     http_error_handler,
@@ -17,6 +18,7 @@ from app.core.errors import (
     unhandled_error_handler,
     validation_error_handler,
 )
+from app.core.forwarded_proto import ForwardedProtoMiddleware
 from app.core.logging import configure_logging
 from app.core.request_limits import RateLimitExceeded, RateLimitHeadersMiddleware
 from app.mcp import (
@@ -107,6 +109,8 @@ async def place_search_error_handler(request: Request, error: PlaceSearchError) 
 app.add_exception_handler(PlaceSearchError, place_search_error_handler)  # ty: ignore[invalid-argument-type]
 app.add_exception_handler(RequestValidationError, validation_error_handler)  # ty: ignore[invalid-argument-type]
 app.add_exception_handler(RateLimitExceeded, delivery_rate_limit_handler)  # ty: ignore[invalid-argument-type]
+# Outside routing and the middleware above, so redirects, the mounted MCP app and url_for see the public scheme.
+app.add_middleware(ForwardedProtoMiddleware, trusted_proxy=settings.rate_limit_trusted_proxy_ip)
 # Outermost, so its timing covers everything below it (apps#246).
 app.add_middleware(RequestTimingMiddleware)
 # Outermost of all, so every response (errors and rate-limit refusals included) carries the id.

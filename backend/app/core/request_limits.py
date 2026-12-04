@@ -52,6 +52,14 @@ def trusted_proxy_address(value: str) -> str:
     return str(address)
 
 
+def is_trusted_proxy(peer: str, trusted_proxy: str) -> bool:
+    """Whether the socket peer is exactly the proxy accepted by :func:`trusted_proxy_address`."""
+    try:
+        return str(_parse_address(peer)) == trusted_proxy
+    except ValueError:
+        return False
+
+
 def get_client_ip(request: Request, trusted_proxy: str) -> str:
     """The rate limit key: the socket peer, or X-Real-IP from the trusted proxy.
 
@@ -62,17 +70,16 @@ def get_client_ip(request: Request, trusted_proxy: str) -> str:
     from forwarding headers (uvicorn ``--no-proxy-headers``).
     """
     peer = request.client.host if request.client and request.client.host else "unknown"
-    try:
-        address = _parse_address(peer)
-    except ValueError:
-        return peer
-    if trusted_proxy and str(address) == trusted_proxy:
+    if is_trusted_proxy(peer, trusted_proxy):
         forwarded = request.headers.getlist("x-real-ip")
         # A scoped address ("%zone") is local to one host, never a visitor's.
         if len(forwarded) == 1 and "%" not in forwarded[0]:
             with suppress(ValueError):
                 return _client_key(forwarded[0].strip())
-    return _client_key(peer)
+    try:
+        return _client_key(peer)
+    except ValueError:
+        return peer
 
 
 def route_template(request: Request) -> str:
