@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.core.auth import current_subject
+from app.core.config import settings
 from app.core.errors import ApiException
 from app.core.request_limits import RequestRateLimiter
 from app.db.session import get_session
@@ -29,7 +30,7 @@ from ..services import live_location as service
 router = APIRouter(prefix="/trips/{trip_id}/live-location", tags=["live-location"])
 SessionDep = Annotated[Session, Depends(get_session)]
 SubjectDep = Annotated[str, Depends(current_subject)]
-ingestion_limiter = RequestRateLimiter("120/minute")
+ingestion_limiter = RequestRateLimiter("120/minute", trusted_proxy=settings.rate_limit_trusted_proxy_ip)
 # What a position needs is a few dozen bytes; anything past this is refused before it is parsed.
 MAX_POSITION_BYTES = 4096
 NO_STORE = "no-store, private"

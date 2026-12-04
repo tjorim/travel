@@ -27,9 +27,9 @@ failure caused by the identity provider being unreachable, including the
 refresh cool-down that follows it. Successes do not reset the count.
 
 The client key is the one in `app/core/ratelimit.py`: the peer address, or
-`X-Real-IP` when the peer is a private (trusted proxy) address, with IPv6
-grouped by /64 and IPv4-mapped addresses folded to IPv4. A public peer cannot
-choose its own bucket.
+`X-Real-IP` when the peer is exactly `TRAVEL_RATE_LIMIT_TRUSTED_PROXY_IP`
+(#495; before that any private peer was believed), with IPv6 grouped by /64 and
+IPv4-mapped addresses folded to IPv4. No other peer can choose its own bucket.
 
 The owner API applies it in the `current_subject` dependency. The MCP route
 applies it in `AuthenticationFailureLimiter`, an ASGI middleware added outside
@@ -52,5 +52,5 @@ notes failed key fetches for the middleware.
   an address (NAT, or any untrusted proxy path) share a bucket, so a noisy
   neighbour can lock them out for at most one window. The `Retry-After` value
   tells a client when to retry.
-- Needs no Caddy or deployment change: the proxy already forwards `X-Real-IP`
-  for the visitor limits.
+- Behind a proxy, the proxy must send `X-Real-IP` and the setting must name
+  the proxy (#495); without them every client shares the proxy's bucket.

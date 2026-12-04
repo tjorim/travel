@@ -2,8 +2,8 @@
 
 Only a token that was checked and refused counts: a forged, malformed, wrongly-signed, expired or wrong-audience
 one. A successful request, a request without credentials and an identity-provider outage (signing keys that could
-not be fetched) never count. Past the threshold the client's key (the ``ratelimit`` bucket: trusted-proxy
-``X-Real-IP`` or the peer, IPv6 grouped by /64) is refused with 429 before any token is parsed, until its window
+not be fetched) never count. Past the threshold the client's key (the ``ratelimit`` bucket: the socket peer, or
+``X-Real-IP`` from the configured trusted proxy, IPv6 grouped by /64) is refused with 429 before any token is parsed, until its window
 ends. The counters are fixed windows kept in this process, so each uvicorn worker has its own and the effective
 limit is multiplied by the worker count; ``backend/Dockerfile`` runs one worker. Memory is bounded by
 ``MAX_CLIENTS``.

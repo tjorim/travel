@@ -319,11 +319,16 @@ slug or token. Explicit JSON, redirect, file and error responses also retain
 `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. Multiple
 windows report the longest exhausted retry time.
 
-The client is the direct peer. Only when that peer is a private address (the
-Caddy container) is `X-Real-IP` used instead, so a public peer cannot choose its
-own counter; an unparsable header falls back to the peer, and IPv6 clients are
-counted per /64. Caddy must therefore send `X-Real-IP` for `/api/*`
-(tjorim/apps#266); without it every visitor shares the proxy's address.
+The client is the socket peer. Only when that peer is exactly
+`TRAVEL_RATE_LIMIT_TRUSTED_PROXY_IP` (the Caddy container's fixed address) and
+sends one well-formed `X-Real-IP` value is that value used instead, so no other
+peer, private or public, can choose its own counter. IPv4-mapped IPv6 forms are
+compared and counted as IPv4, and IPv6 clients are counted per /64. Behind a
+proxy both halves are needed: the proxy sets `X-Real-IP` to the client address
+on every proxied route (see [`Caddyfile.example`](../Caddyfile.example)) and
+the setting names the proxy; otherwise every visitor shares the proxy's
+address. The server must keep the socket peer, so run uvicorn with
+`--no-proxy-headers`, as `backend/Dockerfile` does.
 
 Counters are held in process memory. Each uvicorn worker would keep its own, so
 the effective limit is multiplied by the worker count and a restart clears
@@ -503,6 +508,7 @@ VPS activation is tracked in [apps#275](https://github.com/tjorim/apps/issues/27
 | `TRAVEL_RATE_LIMIT_ENABLED` | Per-client limits on the anonymous `/public/*` and `/shared/*` routes and on failed owner/MCP authentication (default `true`). See "Visitor rate limits". |
 | `TRAVEL_RATE_LIMIT_DEFAULT` | Limit shared by all `/public/*` routes of one client, in `limits` notation (default `300/minute`; `30/minute;300/hour` combines windows). |
 | `TRAVEL_RATE_LIMIT_SHARED` | Stricter limit shared by all `/shared/{token}*` routes of one client (default `120/minute`), which bounds probing of unlisted tokens. |
+| `TRAVEL_RATE_LIMIT_TRUSTED_PROXY_IP` | The one private IP address of the reverse proxy whose `X-Real-IP` names the client, such as Caddy's fixed container address. Empty (default) keys on the socket peer. Startup rejects anything else: a hostname, a network, or a public, loopback or unspecified address. |
 | `TRAVEL_AUTH_FAILURE_LIMIT` | Failed bearer-token verifications one client may make per window on the owner API and MCP route before a `429` (default `20`). Also disabled by `TRAVEL_RATE_LIMIT_ENABLED=false`. See "Failed authentication limit". |
 | `TRAVEL_AUTH_FAILURE_WINDOW_SECONDS` | Length of that window, and the longest a throttled client waits (default `60`). |
 | `TRAVEL_MEDIA_STORAGE_ROOT` | Filesystem root for the local object-storage adapter; production points this at the backed-up VPS media volume, never Git. |

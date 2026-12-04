@@ -2,6 +2,21 @@
 # Production routing lives in tjorim/apps (infra/Caddyfile); keep the two in
 # step. The application is the authorization and projection boundary: do not
 # serve dist/ or any archive alias from here.
+#
+# X-Real-IP names the client for the API's rate limits. Always set it with
+# header_up, so a value the client sent never reaches the API, and set
+# TRAVEL_RATE_LIMIT_TRUSTED_PROXY_IP on the API to this proxy's private
+# address. {client_ip} is the connection address unless a trusted proxy is
+# configured. Behind a CDN such as Cloudflare, put the CDN's published ranges
+# and client address header in the global options block at the top of the
+# Caddyfile, or all visitors behind one edge address share a quota:
+#
+#	{
+#		servers {
+#			trusted_proxies static <CDN ranges>
+#			client_ip_headers CF-Connecting-IP
+#		}
+#	}
 
 localhost {
 	encode zstd gzip
@@ -15,22 +30,26 @@ localhost {
 			max_size 201MiB
 		}
 		reverse_proxy travel-api:8000 {
-			header_up X-Real-IP {http.request.remote.host}
+			header_up X-Real-IP {client_ip}
 		}
 	}
 
 	handle /api/* {
 		reverse_proxy travel-api:8000 {
-			header_up X-Real-IP {http.request.remote.host}
+			header_up X-Real-IP {client_ip}
 		}
 	}
 
 	handle /openapi.json {
-		reverse_proxy travel-api:8000
+		reverse_proxy travel-api:8000 {
+			header_up X-Real-IP {client_ip}
+		}
 	}
 
 	handle /docs* {
-		reverse_proxy travel-api:8000
+		reverse_proxy travel-api:8000 {
+			header_up X-Real-IP {client_ip}
+		}
 	}
 
 	handle /admin {
@@ -70,7 +89,7 @@ localhost {
 	handle @tripshell {
 		rewrite * /api/public/trip-shell/{re.tripslug.1}
 		reverse_proxy travel-api:8000 {
-			header_up X-Real-IP {http.request.remote.host}
+			header_up X-Real-IP {client_ip}
 		}
 	}
 
