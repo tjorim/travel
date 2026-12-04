@@ -85,6 +85,7 @@ allowed scopes are listed in `release.config.json`, and `check` validates `[Unre
 
 ### Internal
 
+- `TRAVEL_RATE_LIMIT_TRUSTED_PROXY_IP` ignores surrounding whitespace, and a blank value counts as empty, as in the other apps. It used to stop startup.
 - Behind the proxy, the API's redirects use `https`: the request scheme comes from `X-Forwarded-Proto`, only when the request comes from the proxy address in `TRAVEL_RATE_LIMIT_TRUSTED_PROXY_IP` (#497).
 - The API believes `X-Real-IP` only from the one proxy address in the new `TRAVEL_RATE_LIMIT_TRUSTED_PROXY_IP`, no longer from any private peer, and the backend image runs uvicorn with `--no-proxy-headers`. A deployment behind a proxy must set it, or all visitors share the proxy's rate limit and failed-authentication buckets; startup rejects a value that is not a private IP address (#495).
 - `Caddyfile.example` sends `{client_ip}` as `X-Real-IP` on every proxied route and explains the trusted-proxy settings a CDN needs; the local Compose stack gives Caddy a fixed address (#494, #495).

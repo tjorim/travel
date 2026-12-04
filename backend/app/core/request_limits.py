@@ -38,15 +38,17 @@ def _client_key(value: str) -> str:
 
 
 def trusted_proxy_address(value: str) -> str:
-    """Normalise a configured proxy address; empty trusts no proxy.
+    """Normalise a configured proxy address; empty or blank trusts no proxy.
 
-    Only the single private address of the proxy qualifies: not a network, a
-    hostname, a public, loopback, unspecified or scoped address.
+    Surrounding whitespace is ignored. Only the single private address of the
+    proxy qualifies: not a network, a hostname, a public, loopback, unspecified
+    or scoped address.
     """
+    value = value.strip()
     if not value:
         return ""
     address = _parse_address(value)
-    # The zone is checked on the raw value: unmapping an IPv4-mapped address drops it.
+    # The zone is checked on the text: unmapping an IPv4-mapped address drops it.
     if "%" in value or not address.is_private or address.is_loopback or address.is_unspecified:
         raise ValueError("Expected the private IP address of the reverse proxy")
     return str(address)
