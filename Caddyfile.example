@@ -6,10 +6,13 @@
 # X-Real-IP names the client for the API's rate limits. Always set it with
 # header_up, so a value the client sent never reaches the API, and set
 # TRAVEL_RATE_LIMIT_TRUSTED_PROXY_IP on the API to this proxy's private
-# address. {client_ip} is the connection address unless a trusted proxy is
-# configured. Behind a CDN such as Cloudflare, put the CDN's published ranges
-# and client address header in the global options block at the top of the
-# Caddyfile, or all visitors behind one edge address share a quota:
+# address. The API takes the request scheme from that peer too, from the
+# X-Forwarded-Proto that reverse_proxy sends by itself.
+#
+# {client_ip} is the connection address unless a trusted proxy is configured.
+# Behind a CDN such as Cloudflare, put the CDN's published ranges and client
+# address header in the global options block at the top of the Caddyfile, or
+# all visitors behind one edge address share a quota:
 #
 #	{
 #		servers {
