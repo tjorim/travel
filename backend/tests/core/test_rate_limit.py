@@ -195,7 +195,16 @@ def test_client_ip_groups_an_ipv6_subscriber_prefix() -> None:
 
 @pytest.mark.parametrize(
     ("configured", "stored"),
-    [("", ""), (PROXY, PROXY), (f"::ffff:{PROXY}", PROXY), ("FD00:0:0::2", "fd00::2")],
+    [
+        ("", ""),
+        (PROXY, PROXY),
+        (f"::ffff:{PROXY}", PROXY),
+        ("FD00:0:0::2", "fd00::2"),
+        (f"  {PROXY}\t\n", PROXY),
+        (f" ::ffff:{PROXY} ", PROXY),
+        (" ", ""),
+        (" \t\n", ""),
+    ],
 )
 def test_settings_accept_a_private_proxy_address(configured: str, stored: str) -> None:
     assert Settings(rate_limit_trusted_proxy_ip=configured).rate_limit_trusted_proxy_ip == stored
@@ -207,13 +216,18 @@ def test_settings_accept_a_private_proxy_address(configured: str, stored: str) -
         "8.8.8.8",
         "caddy",
         "172.30.52.0/24",
-        " ",
+        f"{PROXY} 172.30.52.3",
         "127.0.0.1",
         "::1",
         "0.0.0.0",
         "::",
         "fe80::1%eth0",
         f"::ffff:{PROXY}%eth0",
+        " 8.8.8.8 ",
+        " 127.0.0.1 ",
+        " 0.0.0.0 ",
+        f" ::ffff:{PROXY}%eth0 ",
+        f"{PROXY}%",
     ],
 )
 def test_settings_reject_a_proxy_address_that_is_not_one_private_address(value: str) -> None:
