@@ -39,7 +39,7 @@
     "@base-ui/react": "^1.9.0",
     "@tanstack/react-form": "2.0.0-alpha.3",
     "@tanstack/react-query": "^5.108.4",
-    "@tanstack/react-router": "^1.170.46",
+    "@tanstack/react-router": "^1.171.0",
     "@vitejs/plugin-react": "^6.3.1",
     "cn": "^0.5.2",
     "dayjs": "^1.11.23",
