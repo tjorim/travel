@@ -85,6 +85,7 @@ allowed scopes are listed in `release.config.json`, and `check` validates `[Unre
 
 ### Internal
 
+- CI runs the Python client on the interpreter each job is named after: the 3.15 job had been testing on the version in `python-travel/.python-version`. The release jobs for the client install that same pinned version.
 - Write Paraglide messages as real files in both the dev server and the build, so a Vite build running beside the dev server no longer breaks it.
 - `TRAVEL_RATE_LIMIT_TRUSTED_PROXY_IP` ignores surrounding whitespace, and a blank value counts as empty, as in the other apps. It used to stop startup.
 - Behind the proxy, the API's redirects use `https`: the request scheme comes from `X-Forwarded-Proto`, only when the request comes from the proxy address in `TRAVEL_RATE_LIMIT_TRUSTED_PROXY_IP` (#497).
