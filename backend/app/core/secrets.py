@@ -20,7 +20,9 @@ class Credential:
     expires_at: str | None = None
 
     def expired(self) -> bool:
-        return self.expires_at is not None and datetime.fromisoformat(self.expires_at) <= datetime.now(UTC)
+        if self.expires_at is None:
+            return False
+        return datetime.fromisoformat(self.expires_at).astimezone(UTC) <= datetime.now(UTC)
 
 
 class SecretStore(Protocol):
@@ -122,7 +124,7 @@ class DatabaseSecretStore:
                 return None
             session.delete(row)
             session.commit()
-            age = (datetime.now(UTC) - datetime.fromisoformat(value["created"])).total_seconds()
+            age = (datetime.now(UTC) - datetime.fromisoformat(value["created"]).astimezone(UTC)).total_seconds()
             return value["verifier"] if age < 600 else None
 
 
