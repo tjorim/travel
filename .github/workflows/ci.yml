@@ -66,6 +66,9 @@ jobs:
     strategy:
       matrix:
         python: ["3.14", "3.15"]
+    env:
+      # Without this, `uv run` follows python-travel/.python-version and rebuilds the venv on that version.
+      UV_PYTHON: ${{ matrix.python }}
     defaults:
       run:
         working-directory: python-travel
@@ -75,7 +78,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: uv sync --frozen --python ${{ matrix.python }}
+      - run: uv sync --frozen
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run ty check src
