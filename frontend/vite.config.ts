@@ -79,12 +79,11 @@ export default defineConfig(({ command }) => ({
       outdir: "./src/paraglide",
       strategy: ["custom-travel", "baseLocale"],
       emitTsDeclarations: true,
-      // Reloads and the sign-in callback load the catalog in a fresh document.
-      // Group dev messages to avoid thousands of requests; keep v3's virtual
-      // modules in production for static-import rewriting and tree-shaking.
-      ...(command === "serve"
-        ? { outputStructure: "message-modules" as const, messageModuleSize: 100 }
-        : {}),
+      // Dev and build share outdir, so both write real files: Paraglide's virtual modules
+      // only resolve in the process that wrote them. Dev groups messages because one module
+      // per message makes page loads several times slower.
+      outputStructure: "message-modules",
+      messageModuleSize: command === "serve" ? 100 : 1,
     }),
     // Unit tests (vitest.config.ts) retain native React; browser E2E tests cover the Redact runtime.
     redact({
