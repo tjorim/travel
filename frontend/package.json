@@ -69,7 +69,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "fake-indexeddb": "^6.2.9",
     "happy-dom": "^21.0.4",
-    "msw": "^3.0.8",
+    "msw": "^3.0.10",
     "orval": "8.51.0",
     "oxc-parser": "^0.161.0",
     "oxfmt": "^0.81.0",
