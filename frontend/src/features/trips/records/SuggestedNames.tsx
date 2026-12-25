@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { useSelector, type AnyFormApi } from "@tanstack/react-form";
+import { useSelector, type ReactForm } from "@tanstack/react-form";
 
 import { useLocale } from "@/i18n/locale";
 import { m } from "@/paraglide/messages.js";
@@ -16,7 +16,7 @@ export function SuggestedNamesNotice({
   name,
   names,
 }: {
-  form: AnyFormApi;
+  form: ReactForm;
   name: string;
   names: SuggestedNames | null;
 }) {

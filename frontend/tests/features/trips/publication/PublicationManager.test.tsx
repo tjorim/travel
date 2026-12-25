@@ -634,6 +634,7 @@ it("offers a redacted route summary, without the owner-only booking fields", asy
     transport.getByText(/de planning.*nooit boekingscode, reisklasse, notities of documenten/i),
   ).toBeTruthy();
   fireEvent.click(transport.getByRole("button", { name: "Alles kiezen" }));
+  await waitFor(() => expect(transport.getByText("1 van 1 gekozen")).toBeTruthy());
   fireEvent.click(screen.getByRole("button", { name: "Keuze bewaren" }));
   await screen.findByText("Keuze bewaard. Niet-geselecteerde inhoud blijft privé.");
   // No fields to pick: the scope names the record only.

@@ -1,7 +1,7 @@
 import type { TranslationFreshness } from "@/api-types";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import { Button } from "@/components/ui/button";
-import type { AnyFieldApi, AnyReactFormApi } from "@tanstack/react-form";
+import type { ReactForm, ReactFormField } from "@tanstack/react-form";
 import { useEffect, useState } from "react";
 
 import { otherLanguage, useContentLanguage, type ContentLanguage } from "@/i18n/content-language";
@@ -34,23 +34,23 @@ export function LocalizedField({
   listenTo = [],
   ...view
 }: {
-  form: AnyReactFormApi;
+  form: ReactForm;
   name: string;
   /** At least one language must have text; `requiredMessage` is the error when both are empty. */
   required?: boolean;
   requiredMessage?: () => string;
   /** A further rule over the whole field (both languages), re-run when the fields named in `listenTo` change. */
-  validate?: (props: { fieldApi: AnyFieldApi }) => string | (() => string) | undefined;
+  validate?: (props: { fieldApi: ReactFormField }) => string | (() => string) | undefined;
   listenTo?: string[];
 } & Omit<ViewProps, "fields" | "required" | "reviewed" | "onReview">) {
   const names = localizedNames(name);
-  const atLeastOne = ({ fieldApi }: { fieldApi: AnyFieldApi }) =>
+  const atLeastOne = ({ fieldApi }: { fieldApi: ReactFormField }) =>
     required &&
     !String(fieldApi.form.getFieldValue(names.nl) ?? "").trim() &&
     !String(fieldApi.form.getFieldValue(names.en) ?? "").trim()
       ? requiredMessage
       : undefined;
-  const check = (props: { fieldApi: AnyFieldApi }) => atLeastOne(props) ?? validate?.(props);
+  const check = (props: { fieldApi: ReactFormField }) => atLeastOne(props) ?? validate?.(props);
   const validators = (other: string) =>
     required || validate ? validateField(check, { watch: [other, ...listenTo] }) : undefined;
   return (
@@ -78,7 +78,7 @@ export function LocalizedField({
 
 type ViewProps = {
   /** The two versions as form fields, or anything shaped like one (see `plainField`). */
-  fields: Record<ContentLanguage, AnyFieldApi>;
+  fields: Record<ContentLanguage, ReactFormField>;
   freshness?: TranslationFreshness;
   reviewed?: ContentLanguage | null;
   onReview?: (language: ContentLanguage | null) => void;
@@ -101,7 +101,7 @@ export function plainField(
   value: string,
   saved: string,
   onChange: (value: string) => void,
-): AnyFieldApi {
+): ReactFormField {
   return {
     name,
     value,
@@ -109,7 +109,7 @@ export function plainField(
     meta: { isDefaultValue: value === saved },
     handleChange: onChange,
     handleBlur: () => undefined,
-  } as unknown as AnyFieldApi;
+  } as unknown as ReactFormField;
 }
 
 /** The switch, the field of the language on screen and the draft action over two ready-made fields. */

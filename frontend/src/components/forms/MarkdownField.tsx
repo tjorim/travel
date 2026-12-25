@@ -6,7 +6,7 @@ import { textNotice, errorNotice, noticeMessage, type ErrorNotice } from "@/lib/
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { TravelTextarea } from "@/components/ui/TravelTextarea";
-import type { AnyFieldApi } from "@tanstack/react-form";
+import type { ReactFormField } from "@tanstack/react-form";
 import { cn } from "cn";
 import { useEffect, useRef, useState, type TextareaHTMLAttributes } from "react";
 
@@ -189,12 +189,12 @@ export function MarkdownField({
   companion,
   ...input
 }: {
-  field: AnyFieldApi;
+  field: ReactFormField;
   label: string;
   optional?: string | boolean;
   format?: MarkdownFormat;
   /** The same text in the other language: its errors show here too, as only one language is on screen. */
-  companion?: AnyFieldApi;
+  companion?: ReactFormField;
 } & Omit<
   TextareaHTMLAttributes<HTMLTextAreaElement>,
   "value" | "onChange" | "onBlur" | "name" | "id"

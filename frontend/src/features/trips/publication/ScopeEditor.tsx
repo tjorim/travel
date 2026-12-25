@@ -77,9 +77,8 @@ function ScopeGroup({
   }
 
   async function chooseAll() {
-    const promoted = await promote(
-      items.filter((item) => item.visibility === "private" && !chosen(item)),
-    );
+    const toPromote = items.filter((item) => item.visibility === "private" && !chosen(item));
+    const promoted = toPromote.length ? await promote(toPromote) : [];
     setScope(
       items
         .filter((item) => item.visibility !== "private" || chosen(item) || promoted.includes(item))
