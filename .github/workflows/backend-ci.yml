@@ -17,6 +17,8 @@ jobs:
     env:
       TRAVEL_ENVIRONMENT: development
       TRAVEL_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/travel
+      # The PostgreSQL tests are skipped without it. Each makes its own database or schema on this server.
+      TRAVEL_TEST_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/travel
     services:
       postgres:
         image: postgres:19
