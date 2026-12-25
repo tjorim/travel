@@ -38,7 +38,7 @@
   "dependencies": {
     "@base-ui/react": "^1.10.0",
     "@tanstack/react-form": "2.0.0-alpha.4",
-    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-router": "^1.171.0",
     "@vitejs/plugin-react": "^6.4.0",
     "cn": "^0.5.2",
@@ -56,7 +56,7 @@
     "@playwright/test": "^1.66.1",
     "@shadcn/lint": "^0.2.5",
     "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/react-query-devtools": "^5.108.7",
+    "@tanstack/react-query-devtools": "^5.108.9",
     "@tanstack/redact": "0.3.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
