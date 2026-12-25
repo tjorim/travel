@@ -86,7 +86,6 @@ allowed scopes are listed in `release.config.json`, and `check` validates `[Unre
 ### Internal
 
 - Cap the browser test job at 30 minutes and stop a pull request run after three failures, so an app that fails to load no longer occupies a runner for hours.
-- CI runs the frontend unit tests with a worker per CPU instead of two.
 - CI runs the Python client on the interpreter each job is named after: the 3.15 job had been testing on the version in `python-travel/.python-version`. The release jobs for the client install that same pinned version.
 - Write Paraglide messages as real files in both the dev server and the build, so a Vite build running beside the dev server no longer breaks it.
 - `TRAVEL_RATE_LIMIT_TRUSTED_PROXY_IP` ignores surrounding whitespace, and a blank value counts as empty, as in the other apps. It used to stop startup.
@@ -95,6 +94,7 @@ allowed scopes are listed in `release.config.json`, and `check` validates `[Unre
 - `Caddyfile.example` sends `{client_ip}` as `X-Real-IP` on every proxied route and explains the trusted-proxy settings a CDN needs; the local Compose stack gives Caddy a fixed address (#494, #495).
 - **Web:** Bump `@tanstack/react-form` to the exact `2.0.0-alpha.3` and move the owner forms to its API: validators and listeners with explicit triggers, `field.value` and `field.errors`, `form.atom` selectors and array fields (#469).
 - Keep generated API schema files out of CodeRabbit reviews so large API changes stay under its file limit. Reviews remain on request only.
+- CI runs the frontend unit tests with a worker per CPU instead of two.
 - **Web:** Record why visitor, owner and shared code stay separated by the import check rather than by top-level folders (#370).
 - **Web:** Split the shared trip map into map setup, layers, framing and controls (#370).
 - **Web:** Split visitor routing, trip listings, collection views and trip delivery into separate modules (#370).
