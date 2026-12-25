@@ -85,6 +85,7 @@ allowed scopes are listed in `release.config.json`, and `check` validates `[Unre
 
 ### Internal
 
+- `uv run pytest` runs the full backend suite in parallel, as CI already did; a selection of tests still runs serially.
 - CI runs the 99 backend tests that need PostgreSQL (migrations, locking, deletion races). They had been skipped because `TRAVEL_TEST_DATABASE_URL` was not set.
 - Cap the browser test job at 30 minutes and stop a pull request run after three failures, so an app that fails to load no longer occupies a runner for hours.
 - CI runs the Python client on the interpreter each job is named after: the 3.15 job had been testing on the version in `python-travel/.python-version`. The release jobs for the client install that same pinned version.

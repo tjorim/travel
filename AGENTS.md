@@ -74,7 +74,7 @@ test needs more data.
 ```bash
 uv sync --all-groups --locked
 uv run uvicorn app.main:app --reload     # TRAVEL_ENVIRONMENT=development; SQLite file built by app.db.dev_schema
-uv run pytest                            # `-n auto` runs a worker per CPU, `--cov` checks the coverage floor; CI uses both
+uv run pytest                            # full suite: a worker per CPU, a selection: serial (`-n` overrides); `--cov` checks the coverage floor
 uv run ruff check .
 uv run ruff format --check .             # ruff format . to rewrite
 uv run ty check .
