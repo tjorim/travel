@@ -8,17 +8,17 @@ from datetime import timedelta
 from homeassistant.core import callback
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 from homeassistant.util import dt as dt_util
-from travel_client import AuthenticationError, TravelError
+from travel_client import AuthenticationError, SelectedTrip, TravelClient, TravelError
 
 
 class LocationForwarder:
-    def __init__(self, hass, entry, client):
+    def __init__(self, hass, entry, client: TravelClient):
         self.hass, self.entry, self.client = hass, entry, client
         self.stopped = False
         self.unsubscribers = []
         self.task = None
-        self.scope = None
-        self.source = None
+        self.scope: SelectedTrip | None = None
+        self.source: str | None = None
         self.dirty = False
 
     async def start(self):

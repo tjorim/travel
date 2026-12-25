@@ -4,8 +4,10 @@ Run `pnpm test:e2e` from `frontend/` against the mocked API. Playwright builds t
 `vite.e2e.config.ts` into `node_modules/.e2e-dist` and serves that build. The build also holds
 `/admin/e2e/offline-store.js`, the one application module a spec imports in the page.
 
-A server that already listens on the port is reused outside CI. To debug against the dev server, start
-`pnpm dev --port 4173` first; `offline.spec.ts` and the failed-chunk tests in `smoke.spec.ts` need the build.
+Every checkout gets its own port, derived from its path, and a run always starts its own server, so
+worktrees can run the checks side by side without testing each other's code. `PLAYWRIGHT_PORT` overrides the port.
+To debug against the dev server, run `E2E_SERVER=dev pnpm test:e2e`; `offline.spec.ts` and the failed-chunk tests in
+`smoke.spec.ts` need the build.
 
 ## CI sharding
 
