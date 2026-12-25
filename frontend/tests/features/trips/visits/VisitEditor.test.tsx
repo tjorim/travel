@@ -270,7 +270,11 @@ it("warns before saving when the draft visit restates a route, and never blocks 
     target: { value: "2054-11-16" },
   });
   fireEvent.change(screen.getByLabelText("Titel (optioneel)"), { target: { value: "Lunch" } });
-  await new Promise((resolve) => setTimeout(resolve, 700));
+  await waitFor(() =>
+    expect(api.lastBody("POST /api/trips/trip/visits/route-check")).toMatchObject({
+      title: "Lunch",
+    }),
+  );
   expect(screen.queryByRole("note")).toBeNull();
 
   fireEvent.change(screen.getByLabelText("Titel (optioneel)"), {

@@ -85,6 +85,7 @@ allowed scopes are listed in `release.config.json`, and `check` validates `[Unre
 
 ### Internal
 
+- Browser tests check every pair of language, theme and screen size instead of every combination, which takes 338 of 778 tests out without leaving a language, theme or size unseen; tests that could not fail or repeated another test are gone.
 - CI runs the 99 backend tests that need PostgreSQL (migrations, locking, deletion races). They had been skipped because `TRAVEL_TEST_DATABASE_URL` was not set.
 - Cap the browser test job at 30 minutes and stop a pull request run after three failures, so an app that fails to load no longer occupies a runner for hours.
 - CI runs the Python client on the interpreter each job is named after: the 3.15 job had been testing on the version in `python-travel/.python-version`. The release jobs for the client install that same pinned version.

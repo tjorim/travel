@@ -835,33 +835,6 @@ def test_rotating_a_share_link_invalidates_the_old_token_and_issues_a_working_ne
     assert [m["title"] for m in fresh.json()["updates"]] == [hotel["title"]]
 
 
-def test_shared_delivery_rejects_an_unknown_token_without_leaking_a_reason() -> None:
-    app.dependency_overrides[get_session] = override_session
-    response = TestClient(app).get("/api/shared/not-a-real-token")
-    assert response.status_code == 404
-    assert response.headers["cache-control"] == "no-store, private"
-    assert response.headers["x-robots-tag"] == "noindex, noarchive"
-
-
-def test_expired_share_link_token_is_rejected() -> None:
-    owner = client_for("owner-1")
-    trip = create_trip(owner)
-    created = owner.post(
-        f"/api/trips/{trip['id']}/share-links",
-        json={"label": "Family", "scope": scope()},
-    )
-    link_id = created.json()["id"]
-    token = activate(owner, trip["id"], link_id, expires_in_days=1)["token"]
-
-    with TestingSessionLocal() as session:
-        row = session.scalar(select(ShareLink).where(ShareLink.id == link_id))
-        row.expires_at = datetime.now(UTC) - timedelta(days=1)
-        session.commit()
-
-    response = TestClient(app).get(f"/api/shared/{token}")
-    assert response.status_code == 404
-
-
 def test_owner_reads_show_time_expired_link_as_expired_with_real_audit_time() -> None:
     owner = client_for("owner-1")
     trip = create_trip(owner)

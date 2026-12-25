@@ -66,17 +66,6 @@ describe("lazyView", () => {
     vi.unstubAllGlobals();
   });
 
-  it("renders the recovery copy in the selected locale", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    act(() => changeLocale("en"));
-    const View = lazyView<{ name: string }>(() => Promise.reject(new TypeError("offline")));
-    render(<View name="Exampleland" />);
-    expect(
-      await screen.findByRole("heading", { name: m.feedback_view_unavailable() }),
-    ).toBeVisible();
-    expect(screen.getByRole("button", { name: "Reload page" })).toBeVisible();
-  });
-
   it("leaves a rendering error to the boundary above instead of offering a retry", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const Broken = () => {
@@ -99,18 +88,5 @@ describe("lazyView", () => {
     );
     expect(await screen.findByText("render failed")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  });
-
-  it("keeps the surrounding layout mounted while the view loads and when it fails", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const View = lazyView<object>(() => Promise.reject(new TypeError("offline")));
-    render(
-      <>
-        <nav aria-label="Navigatie" />
-        <View />
-      </>,
-    );
-    await screen.findByRole("alert");
-    expect(screen.getByRole("navigation", { name: "Navigatie" })).toBeInTheDocument();
   });
 });

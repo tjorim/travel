@@ -189,14 +189,6 @@ def test_only_the_owner_reads_a_trip_overview() -> None:
     assert client_for("owner-2").get(f"/api/trips/{trip['id']}/overview").status_code == 404
 
 
-def test_trip_api_rejects_superseded_publication_fields() -> None:
-    owner = client_for("owner-1")
-    assert owner.post("/api/trips", json={"title": "Exampleland", "visibility": "public"}).status_code == 422
-
-    trip = create_trip(owner)
-    assert owner.patch(f"/api/trips/{trip['id']}", json={"publication_state": "published"}).status_code == 422
-
-
 def test_crud_requires_authentication_by_default() -> None:
     response = TestClient(app).post("/api/trips", json={"title": "Unauthenticated"})
     assert response.status_code == 401

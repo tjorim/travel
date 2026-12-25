@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { locales, message } from "./messages";
 import { choosePreferences, mockApi, ownerTrip, signInOwner } from "./mock-api";
+import { looks } from "./looks";
 
 // Synthetic content only. A stateful owner API: records created in the dialogs join the lists the agenda and the map read.
 const area = {
@@ -92,115 +93,101 @@ async function openOwner(page: Page, locale: (typeof locales)[number], theme: "l
   return created;
 }
 
-for (const locale of locales) {
-  for (const theme of ["light", "dark"] as const) {
-    for (const width of [390, 1440]) {
-      const setup = `${locale} ${theme} ${width}`;
+for (const [locale, theme, width] of looks([390, 1440])) {
+  const setup = `${locale} ${theme} ${width}`;
 
-      test(`create from a day in the agenda: prefilled, guarded, focus returns ${setup}`, async ({
-        page,
-      }) => {
-        await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-        const created = await openOwner(page, locale, theme);
-        await page.goto(`/admin/trips/${ownerTrip.id}/plan`);
+  test(`create from a day in the agenda: prefilled, guarded, focus returns ${setup}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    const created = await openOwner(page, locale, theme);
+    await page.goto(`/admin/trips/${ownerTrip.id}/plan`);
 
-        const agenda = page.locator("#agenda");
-        // The date fields draw the day in the interface language ("12 Nov 2054", "12 nov 2054").
-        const day12 = /^12\b/;
-        // Every day of the trip is listed, also those with nothing planned: the stay's check-in day is the 12th.
-        const first = agenda.getByRole("button", {
-          name: new RegExp(`^${message(locale, "agenda_add_to_day").split("{day}")[0]}12\\b`),
-        });
-        await expect(first).toBeVisible();
-        expect((await new AxeBuilder({ page }).include("#agenda").analyze()).violations).toEqual(
-          [],
-        );
+    const agenda = page.locator("#agenda");
+    // The date fields draw the day in the interface language ("12 Nov 2054", "12 nov 2054").
+    const day12 = /^12\b/;
+    // Every day of the trip is listed, also those with nothing planned: the stay's check-in day is the 12th.
+    const first = agenda.getByRole("button", {
+      name: new RegExp(`^${message(locale, "agenda_add_to_day").split("{day}")[0]}12\\b`),
+    });
+    await expect(first).toBeVisible();
+    expect((await new AxeBuilder({ page }).include("#agenda").analyze()).violations).toEqual([]);
 
-        // Escape closes the menu and the record dialog guards nothing yet: focus goes back to the day's Add control.
-        await first.click();
-        await page
-          .getByRole("menuitem", { name: message(locale, "agenda_add_stay_from_day") })
-          .click();
-        const stayDialog = page.getByRole("dialog", { name: message(locale, "stays_add_stay") });
-        await expect(stayDialog).toBeVisible();
-        await expect(stayDialog.getByRole("textbox").first()).toBeVisible();
-        await expect(
-          stayDialog.getByRole("textbox", { name: message(locale, "stays_first_night_check_in") }),
-        ).toHaveValue(day12);
-        await page.keyboard.press("Escape");
-        await expect(stayDialog).toHaveCount(0);
-        await expect(first).toBeFocused();
+    // Escape closes the menu and the record dialog guards nothing yet: focus goes back to the day's Add control.
+    await first.click();
+    await page.getByRole("menuitem", { name: message(locale, "agenda_add_stay_from_day") }).click();
+    const stayDialog = page.getByRole("dialog", { name: message(locale, "stays_add_stay") });
+    await expect(stayDialog).toBeVisible();
+    await expect(stayDialog.getByRole("textbox").first()).toBeVisible();
+    await expect(
+      stayDialog.getByRole("textbox", { name: message(locale, "stays_first_night_check_in") }),
+    ).toHaveValue(day12);
+    await page.keyboard.press("Escape");
+    await expect(stayDialog).toHaveCount(0);
+    await expect(first).toBeFocused();
 
-        // A visit on that day opens with the day and the area where the stay is.
-        await first.click();
-        await page
-          .getByRole("menuitem", { name: message(locale, "agenda_add_visit_on_day") })
-          .click();
-        const dialog = page.getByRole("dialog", { name: message(locale, "visits_add_visit") });
-        await expect(dialog).toBeVisible();
-        await expect(
-          dialog.getByRole("textbox", { name: message(locale, "visits_first_day") }),
-        ).toHaveValue(day12);
-        await expect(
-          dialog.getByRole("combobox", { name: message(locale, "visits_where") }),
-        ).toHaveValue(/Tainan/);
-        expect(
-          (await new AxeBuilder({ page }).include('[role="dialog"]').analyze()).violations,
-        ).toEqual([]);
+    // A visit on that day opens with the day and the area where the stay is.
+    await first.click();
+    await page.getByRole("menuitem", { name: message(locale, "agenda_add_visit_on_day") }).click();
+    const dialog = page.getByRole("dialog", { name: message(locale, "visits_add_visit") });
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByRole("textbox", { name: message(locale, "visits_first_day") }),
+    ).toHaveValue(day12);
+    await expect(
+      dialog.getByRole("combobox", { name: message(locale, "visits_where") }),
+    ).toHaveValue(/Tainan/);
+    expect(
+      (await new AxeBuilder({ page }).include('[role="dialog"]').analyze()).violations,
+    ).toEqual([]);
 
-        // Editing guards dismissal like any other record dialog.
-        await dialog
-          .getByRole("textbox", { name: message(locale, "common_title"), exact: false })
-          .first()
-          .fill("Harbour walk");
-        await page.keyboard.press("Escape");
-        const guard = page.getByRole("alertdialog");
-        await expect(guard).toBeVisible();
-        await guard
-          .getByRole("button", { name: message(locale, "records_continue_editing") })
-          .click();
-        await dialog
-          .getByRole("button", { name: message(locale, "visits_add_visit"), exact: true })
-          .click();
-        await expect(dialog).toHaveCount(0);
-        expect(created).toHaveLength(1);
-        expect(created[0]).toMatchObject({ starts_on: "2054-11-12", title_nl: "Harbour walk" });
-        // The new visit's agenda row takes the focus.
-        await expect(
-          agenda.locator("[data-agenda-record]", { hasText: "Harbour walk" }),
-        ).toBeFocused();
-      });
+    // Editing guards dismissal like any other record dialog.
+    await dialog
+      .getByRole("textbox", { name: message(locale, "common_title"), exact: false })
+      .first()
+      .fill("Harbour walk");
+    await page.keyboard.press("Escape");
+    const guard = page.getByRole("alertdialog");
+    await expect(guard).toBeVisible();
+    await guard.getByRole("button", { name: message(locale, "records_continue_editing") }).click();
+    await dialog
+      .getByRole("button", { name: message(locale, "visits_add_visit"), exact: true })
+      .click();
+    await expect(dialog).toHaveCount(0);
+    expect(created).toHaveLength(1);
+    expect(created[0]).toMatchObject({ starts_on: "2054-11-12", title_nl: "Harbour walk" });
+    // The new visit's agenda row takes the focus.
+    await expect(agenda.locator("[data-agenda-record]", { hasText: "Harbour walk" })).toBeFocused();
+  });
 
-      test(`create from a map point: prefilled, focus returns ${setup}`, async ({ page }) => {
-        await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-        const created = await openOwner(page, locale, theme);
-        await page.goto(`/admin/trips/${ownerTrip.id}`);
+  test(`create from a map point: prefilled, focus returns ${setup}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    const created = await openOwner(page, locale, theme);
+    await page.goto(`/admin/trips/${ownerTrip.id}`);
 
-        const points = page.getByRole("button", {
-          name: message(locale, "map_points_count").replace("{count}", "1"),
-        });
-        await points.click();
-        await page.getByRole("button", { name: "Tainan", exact: true }).click();
-        expect(
-          (await new AxeBuilder({ page }).include("[data-trip-map]").analyze()).violations,
-        ).toEqual([]);
-        await page.getByRole("button", { name: message(locale, "map_add_visit_here") }).click();
+    const points = page.getByRole("button", {
+      name: message(locale, "map_points_count").replace("{count}", "1"),
+    });
+    await points.click();
+    await page.getByRole("button", { name: "Tainan", exact: true }).click();
+    expect(
+      (await new AxeBuilder({ page }).include("[data-trip-map]").analyze()).violations,
+    ).toEqual([]);
+    await page.getByRole("button", { name: message(locale, "map_add_visit_here") }).click();
 
-        // The plan opens the existing visit dialog with the area filled in.
-        await expect(page).toHaveURL(new RegExp(`/trips/${ownerTrip.id}/plan$`));
-        const dialog = page.getByRole("dialog", { name: message(locale, "visits_add_visit") });
-        await expect(dialog).toBeVisible();
-        await expect(
-          dialog.getByRole("combobox", { name: message(locale, "visits_where") }),
-        ).toHaveValue(/Tainan/);
-        await page.keyboard.press("Escape");
-        await expect(dialog).toHaveCount(0);
-        // The map point is gone from the page: focus lands at the start of the plan, the agenda toggle.
-        await expect(
-          page.getByRole("button", { name: new RegExp(`^${message(locale, "agenda_agenda")}`) }),
-        ).toBeFocused();
-        expect(created).toHaveLength(0);
-      });
-    }
-  }
+    // The plan opens the existing visit dialog with the area filled in.
+    await expect(page).toHaveURL(new RegExp(`/trips/${ownerTrip.id}/plan$`));
+    const dialog = page.getByRole("dialog", { name: message(locale, "visits_add_visit") });
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByRole("combobox", { name: message(locale, "visits_where") }),
+    ).toHaveValue(/Tainan/);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    // The map point is gone from the page: focus lands at the start of the plan, the agenda toggle.
+    await expect(
+      page.getByRole("button", { name: new RegExp(`^${message(locale, "agenda_agenda")}`) }),
+    ).toBeFocused();
+    expect(created).toHaveLength(0);
+  });
 }

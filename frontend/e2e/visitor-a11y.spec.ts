@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { message } from "./messages";
 import { choosePreferences, mockApi } from "./mock-api";
+import { LOOKS, looks } from "./looks";
 
 // Synthetic content only. The authored bodies hold `##` headings, which the server renders as h5.
 const area = (label: string, latitude: number, longitude: number) => ({
@@ -172,73 +173,65 @@ const axe = (page: Page) =>
   new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"]);
 
 for (const audience of ["public", "share"] as const) {
-  for (const locale of ["nl", "en"] as const) {
-    for (const theme of ["light", "dark"] as const) {
-      for (const width of [390, 1280]) {
-        test(`axe clean ${audience} ${locale} ${theme} ${width}`, async ({ page }) => {
-          await page.setViewportSize({ width, height: 900 });
-          await open(page, audience, locale, theme);
-          await expect(page.locator("[data-story-map]")).toBeAttached();
-          if (width < 1100) {
-            await page.getByRole("tab", { name: locale === "en" ? "Map" : "Kaart" }).click();
-            await expect(page.locator("[data-story-map]")).toBeVisible();
-          }
-          // Let the map settle, then check both the story and the opened disclosure.
-          await page.waitForTimeout(500);
-          const results = await axe(page).analyze();
-          expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target)}`)).toEqual(
-            [],
-          );
-        });
+  for (const [locale, theme, width] of looks([390, 1280])) {
+    test(`axe clean ${audience} ${locale} ${theme} ${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, audience, locale, theme);
+      await expect(page.locator("[data-story-map]")).toBeAttached();
+      if (width < 1100) {
+        await page.getByRole("tab", { name: locale === "en" ? "Map" : "Kaart" }).click();
+        await expect(page.locator("[data-story-map]")).toBeVisible();
       }
-    }
+      // Let the map settle, then check both the story and the opened disclosure.
+      await page.waitForTimeout(500);
+      const results = await axe(page).analyze();
+      expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target)}`)).toEqual([]);
+    });
   }
 }
 
 for (const audience of ["public", "share"] as const) {
-  for (const locale of ["nl", "en"] as const) {
-    for (const theme of ["light", "dark"] as const) {
-      test(`keyboard path ${audience} ${locale} ${theme}`, async ({ page }) => {
-        await page.setViewportSize({ width: 1280, height: 800 });
-        await open(page, audience, locale, theme);
-        await expect(page.locator("[data-story-map]")).toBeVisible();
-        const skip = page.getByRole("link", {
-          name: locale === "en" ? "Skip to the story" : "Naar het verhaal",
-        });
-        // The first stop is the skip link; it is hidden until focused and jumps over the header controls.
-        await page.keyboard.press("Tab");
-        await expect(skip).toBeFocused();
-        await expect(skip).toBeInViewport();
-        await page.keyboard.press("Enter");
-        const story = page.locator("#story");
-        await expect(story).toBeFocused();
-        await expect(page).toHaveURL(/#story$/);
-        // The next stops are in the story, not the map.
-        await page.keyboard.press("Tab");
-        expect(await page.evaluate(() => !!document.activeElement?.closest("#story"))).toBe(true);
-
-        // Tab leaves the map in both directions instead of trapping focus in it.
-        const inMap = () =>
-          page.evaluate(() => !!document.activeElement?.closest("[data-story-map]"));
-        const walked: boolean[] = [];
-        for (let i = 0; i < 60; i++) {
-          await page.keyboard.press("Tab");
-          walked.push(await inMap());
-        }
-        expect(walked.some(Boolean)).toBe(true);
-        const firstOut = walked.indexOf(true) + walked.slice(walked.indexOf(true)).indexOf(false);
-        expect(firstOut).toBeGreaterThan(walked.indexOf(true));
-        // The point buttons under the map remain reachable and ringed.
-        const point = page.locator("[data-story-map]").getByRole("button", { name: "Keelung" });
-        await point.focus();
-        const outline = await point.evaluate((element) => {
-          const style = getComputedStyle(element);
-          return { width: parseFloat(style.outlineWidth), style: style.outlineStyle };
-        });
-        expect(outline.width).toBeGreaterThanOrEqual(3);
-        expect(outline.style).not.toBe("none");
+  for (const [locale, theme] of LOOKS) {
+    test(`keyboard path ${audience} ${locale} ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await open(page, audience, locale, theme);
+      await expect(page.locator("[data-story-map]")).toBeVisible();
+      const skip = page.getByRole("link", {
+        name: locale === "en" ? "Skip to the story" : "Naar het verhaal",
       });
-    }
+      // The first stop is the skip link; it is hidden until focused and jumps over the header controls.
+      await page.keyboard.press("Tab");
+      await expect(skip).toBeFocused();
+      await expect(skip).toBeInViewport();
+      await page.keyboard.press("Enter");
+      const story = page.locator("#story");
+      await expect(story).toBeFocused();
+      await expect(page).toHaveURL(/#story$/);
+      // The next stops are in the story, not the map.
+      await page.keyboard.press("Tab");
+      expect(await page.evaluate(() => !!document.activeElement?.closest("#story"))).toBe(true);
+
+      // Tab leaves the map in both directions instead of trapping focus in it.
+      const inMap = () =>
+        page.evaluate(() => !!document.activeElement?.closest("[data-story-map]"));
+      const walked: boolean[] = [];
+      for (let i = 0; i < 60; i++) {
+        await page.keyboard.press("Tab");
+        walked.push(await inMap());
+      }
+      expect(walked.some(Boolean)).toBe(true);
+      const firstOut = walked.indexOf(true) + walked.slice(walked.indexOf(true)).indexOf(false);
+      expect(firstOut).toBeGreaterThan(walked.indexOf(true));
+      // The point buttons under the map remain reachable and ringed.
+      const point = page.locator("[data-story-map]").getByRole("button", { name: "Keelung" });
+      await point.focus();
+      const outline = await point.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return { width: parseFloat(style.outlineWidth), style: style.outlineStyle };
+      });
+      expect(outline.width).toBeGreaterThanOrEqual(3);
+      expect(outline.style).not.toBe("none");
+    });
   }
 }
 

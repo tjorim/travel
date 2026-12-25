@@ -6,7 +6,6 @@ import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { server } from "@/mocks/server";
-import { m } from "@/paraglide/messages.js";
 import { renderWithOwner, testToken } from "../../../utils/query-test-utils";
 import type {
   PresetExceptions,
@@ -520,16 +519,4 @@ it("points to the record's own visibility for an Everyone record on the public v
   expect(
     screen.getByText(/Staat op Iedereen, dus de openbare pagina toont het altijd/),
   ).toBeInTheDocument();
-});
-
-it("lets a link that is not saved yet start from the public page or a preset, without a review", () => {
-  const onChange = vi.fn();
-  renderWithOwner(<Host target={null} creation={{ value: null, onChange }} />);
-  expect(screen.getByRole("radio", { name: m.preset_none() })).toHaveAttribute(
-    "aria-checked",
-    "true",
-  );
-  expect(screen.queryByRole("button", { name: "Voorinstelling bekijken" })).toBeNull();
-  fireEvent.click(screen.getByRole("radio", { name: "Alleen het verhaal" }));
-  expect(onChange).toHaveBeenCalledWith("story_only");
 });

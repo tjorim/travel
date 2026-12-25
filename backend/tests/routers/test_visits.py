@@ -179,16 +179,6 @@ def test_visits_are_ordered_by_day_then_time_then_creation_with_undated_ones_las
     ]
 
 
-def test_a_visit_position_is_no_longer_accepted() -> None:
-    owner = client_for("owner-1")
-    trip = create_trip(owner)
-    base = f"/api/trips/{trip['id']}/visits"
-    area = make_area(owner, trip["id"])
-    assert owner.post(base, json={"area_id": area, "position": 0}).status_code == 422
-    visit = owner.post(base, json={"area_id": area}).json()
-    assert owner.patch(f"{base}/{visit['id']}", json={"position": 0}).status_code == 422
-
-
 def test_visits_that_tie_on_day_and_time_keep_their_creation_order() -> None:
     owner = client_for("owner-1")
     trip = create_trip(owner)

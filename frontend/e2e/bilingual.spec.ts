@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { message, type Locale } from "./messages";
 import { choosePreferences, mockApi, signInOwner, ownerTrip, summaryOf } from "./mock-api";
+import { looks } from "./looks";
 
 // Synthetic content only. A Dutch trip with an English title written already and an English summary still to write.
 const trip = {
@@ -67,94 +68,86 @@ async function openOwner(page: Page, locale: Locale, theme: "light" | "dark") {
   return patches;
 }
 
-for (const locale of ["nl", "en"] as const) {
-  for (const theme of ["light", "dark"] as const) {
-    for (const width of [360, 1280]) {
-      test(`owner edits both languages of a trip ${locale} ${theme} ${width}`, async ({ page }) => {
-        await page.setViewportSize({ width, height: 900 });
-        const patches = await openOwner(page, locale, theme);
-        const dialog = page.getByRole("dialog");
-        const titleLanguages = dialog.getByRole("radiogroup", {
-          name: message(locale, "localized_language_of").replace(
-            "{label}",
-            message(locale, "common_title"),
-          ),
-        });
-        // The trip's language is shown first, and the switch says what is still empty.
-        await expect(titleLanguages.getByRole("radio").first()).toHaveAttribute(
-          "aria-label",
-          message(locale, "localized_choice_main").replace(
-            "{language}",
-            message(locale, "localized_dutch"),
-          ),
-        );
-        const title = dialog.getByLabel(message(locale, "common_title"), { exact: true });
-        await expect(title).toHaveValue("Rondreis Eilandland");
-        await expect(title).toHaveAttribute("lang", "nl");
+for (const [locale, theme, width] of looks([360, 1280])) {
+  test(`owner edits both languages of a trip ${locale} ${theme} ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const patches = await openOwner(page, locale, theme);
+    const dialog = page.getByRole("dialog");
+    const titleLanguages = dialog.getByRole("radiogroup", {
+      name: message(locale, "localized_language_of").replace(
+        "{label}",
+        message(locale, "common_title"),
+      ),
+    });
+    // The trip's language is shown first, and the switch says what is still empty.
+    await expect(titleLanguages.getByRole("radio").first()).toHaveAttribute(
+      "aria-label",
+      message(locale, "localized_choice_main").replace(
+        "{language}",
+        message(locale, "localized_dutch"),
+      ),
+    );
+    const title = dialog.getByLabel(message(locale, "common_title"), { exact: true });
+    await expect(title).toHaveValue("Rondreis Eilandland");
+    await expect(title).toHaveAttribute("lang", "nl");
 
-        await titleLanguages
-          .getByRole("radio", {
-            name: message(locale, "localized_choice_out_of_date").replace(
-              "{language}",
-              message(locale, "localized_english"),
-            ),
-          })
-          .click();
-        await expect(title).toHaveValue("Island tour");
-        await expect(
-          dialog.getByText(message(locale, "localized_possibly_out_of_date")),
-        ).toBeVisible();
-        await dialog
-          .getByRole("button", { name: message(locale, "localized_still_correct") })
-          .click();
-        await expect(dialog.getByText(message(locale, "localized_review_pending"))).toBeVisible();
-        expect(patches).toEqual([]);
+    await titleLanguages
+      .getByRole("radio", {
+        name: message(locale, "localized_choice_out_of_date").replace(
+          "{language}",
+          message(locale, "localized_english"),
+        ),
+      })
+      .click();
+    await expect(title).toHaveValue("Island tour");
+    await expect(dialog.getByText(message(locale, "localized_possibly_out_of_date"))).toBeVisible();
+    await dialog.getByRole("button", { name: message(locale, "localized_still_correct") }).click();
+    await expect(dialog.getByText(message(locale, "localized_review_pending"))).toBeVisible();
+    expect(patches).toEqual([]);
 
-        const summaryLanguages = dialog.getByRole("radiogroup", {
-          name: message(locale, "localized_language_of").replace(
-            "{label}",
-            message(locale, "common_summary"),
-          ),
-        });
-        await summaryLanguages
-          .getByRole("radio", {
-            name: new RegExp(`^${message(locale, "localized_english")}`),
-          })
-          .click();
-        // Dutch text exists, English is empty: the one action is a draft from Dutch.
-        await dialog
-          .getByRole("button", { name: message(locale, "translations_draft_from_dutch") })
-          .click();
-        const summary = dialog.getByRole("textbox", {
-          name: new RegExp(`^${message(locale, "common_summary")}`),
-        });
-        await expect(summary).toHaveValue("Three weeks around the island.");
-        await expect(summary).toHaveAttribute("lang", "en");
-        await expect(
-          dialog.getByText(message(locale, "translations_unreviewed_draft_title")),
-        ).toBeVisible();
+    const summaryLanguages = dialog.getByRole("radiogroup", {
+      name: message(locale, "localized_language_of").replace(
+        "{label}",
+        message(locale, "common_summary"),
+      ),
+    });
+    await summaryLanguages
+      .getByRole("radio", {
+        name: new RegExp(`^${message(locale, "localized_english")}`),
+      })
+      .click();
+    // Dutch text exists, English is empty: the one action is a draft from Dutch.
+    await dialog
+      .getByRole("button", { name: message(locale, "translations_draft_from_dutch") })
+      .click();
+    const summary = dialog.getByRole("textbox", {
+      name: new RegExp(`^${message(locale, "common_summary")}`),
+    });
+    await expect(summary).toHaveValue("Three weeks around the island.");
+    await expect(summary).toHaveAttribute("lang", "en");
+    await expect(
+      dialog.getByText(message(locale, "translations_unreviewed_draft_title")),
+    ).toBeVisible();
 
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-          width,
-        );
-        const results = await new AxeBuilder({ page })
-          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-          .analyze();
-        expect(results.violations.map((violation) => violation.id)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(results.violations.map((violation) => violation.id)).toEqual([]);
 
-        await dialog.getByRole("button", { name: message(locale, "trips_save_trip") }).click();
-        await expect.poll(() => patches.length).toBe(1);
-        expect(patches[0]).toMatchObject({
-          title_nl: "Rondreis Eilandland",
-          title_en: "Island tour",
-          title_reviewed: "en",
-          summary_nl: "Drie weken over het eiland.",
-          summary_en: "Three weeks around the island.",
-        });
-        expect(patches[0]).not.toHaveProperty("content_language");
-      });
-    }
-  }
+    await dialog.getByRole("button", { name: message(locale, "trips_save_trip") }).click();
+    await expect.poll(() => patches.length).toBe(1);
+    expect(patches[0]).toMatchObject({
+      title_nl: "Rondreis Eilandland",
+      title_en: "Island tour",
+      title_reviewed: "en",
+      summary_nl: "Drie weken over het eiland.",
+      summary_en: "Three weeks around the island.",
+    });
+    expect(patches[0]).not.toHaveProperty("content_language");
+  });
 }
 
 test("the trip language change warns before moving every text", async ({ page }) => {

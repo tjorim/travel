@@ -178,28 +178,6 @@ const place: Api.PlaceSearchResult = {
   longitude: 121.51,
 };
 
-it("asks for at least two characters, then searches, lists results and keeps the chosen place in the draft", async () => {
-  api.on<Api.PlaceSearchResponse>("POST", /^\/api\/trips\/t1\/places\/search$/, () => ({
-    provider: "synthetic",
-    results: [place],
-    attribution: "OpenStreetMap",
-    attribution_url: "https://www.openstreetmap.org/copyright",
-  }));
-  renderWithOwner(<CaptureDialog open lockedTripId="t1" onDismiss={() => undefined} />);
-  await openMore();
-  const query = await screen.findByLabelText("Zoek locatie");
-  fireEvent.click(screen.getByRole("button", { name: "Zoeken" }));
-  expect(await screen.findByText(/minstens twee tekens/)).toBeTruthy();
-
-  fireEvent.change(query, { target: { value: "Taipei" } });
-  fireEvent.click(screen.getByRole("button", { name: "Zoeken" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Taipei Main Station" }));
-
-  expect(await screen.findByText(/Locatie geselecteerd/)).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Taipei Main Station" })).toBeNull();
-  expect(api.lastBody("POST /api/trips/t1/places/search")).toEqual({ query: "Taipei" });
-});
-
 it("offers a linked photo's capture date and place as private suggestions", async () => {
   api = fakeApi().collection<Api.MediaAssetResponse>("/api/trips/t1/media", [
     {

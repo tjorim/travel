@@ -11,7 +11,7 @@ from sqlalchemy.pool import StaticPool
 from app.db.base import Base
 from app.models import ObjectState, StoredObject, Trip
 from app.services import maintenance
-from app.services.storage import LocalObjectStorage, lock_object_deletion
+from app.services.storage import LocalObjectStorage
 from app.services.storage_reconcile import remove_unreferenced_objects, unreferenced_objects
 
 NOW = datetime(2054, 10, 20, 12, tzinfo=UTC)
@@ -79,10 +79,6 @@ def test_only_old_files_without_any_row_are_unreferenced(session, tmp_path) -> N
         "trip/uploading",
     ]
     assert (tmp_path / ".backup-snapshot/trip/orphan").exists()
-
-
-def test_object_deletion_lock_is_a_no_op_without_postgresql(session) -> None:
-    lock_object_deletion(session)
 
 
 @pytest.mark.parametrize(
