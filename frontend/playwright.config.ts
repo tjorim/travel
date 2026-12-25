@@ -1,7 +1,20 @@
+import { createHash } from "node:crypto";
+
 import { defineConfig, devices } from "@playwright/test";
 
-// Another dev server may already hold the default port (for example from a second worktree).
-const port = Number(process.env.PLAYWRIGHT_PORT ?? 4173);
+// Every checkout has its own port (20000-29999, the same on each run), so a run never tests another worktree's app and
+// worktrees can run browser tests side by side. PLAYWRIGHT_PORT overrides it.
+const checkout = createHash("sha256")
+  .update(import.meta.dirname)
+  .digest()
+  .readUInt32BE(0);
+const port = Number(process.env.PLAYWRIGHT_PORT ?? 20_000 + (checkout % 10_000));
+
+// Built once, a page load is a handful of static files; the dev server sends every module separately.
+const servers = {
+  built: `pnpm exec vite build -c vite.e2e.config.ts && pnpm exec vite preview -c vite.e2e.config.ts --port ${port} --strictPort`,
+  dev: `pnpm exec vite --port ${port} --strictPort`,
+};
 
 // Browser smoke checks against a build of the app (vite.e2e.config.ts) with the API mocked in the page (see e2e/mock-api.ts), so no owner
 // session, database or media is needed. Authenticated runs against a real Keycloak realm are out of scope.
@@ -30,10 +43,8 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    // Built once, a page load is a handful of static files; the dev server sends every module separately.
-    command: `pnpm exec vite build -c vite.e2e.config.ts && pnpm exec vite preview -c vite.e2e.config.ts --port ${port} --strictPort`,
+    command: process.env.E2E_SERVER === "dev" ? servers.dev : servers.built,
     url: `http://localhost:${port}/admin/`,
-    reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
 });
