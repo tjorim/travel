@@ -26,9 +26,10 @@ jobs:
           POSTGRES_USER: postgres
         options: >-
           --health-cmd "pg_isready -U postgres -d travel"
-          --health-interval 10s
+          --health-interval 1s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 60
+          --tmpfs /var/lib/postgresql
         ports:
           - 5432:5432
 
@@ -70,8 +71,9 @@ jobs:
       - name: Typecheck (ty)
         run: uv run ty check .
 
+      # One worker per CPU; every test makes its own database or schema.
       - name: Test with coverage floor
-        run: uv run pytest --cov
+        run: uv run pytest -n auto --cov
 
       - name: Verify migrations against PostgreSQL
         run: |

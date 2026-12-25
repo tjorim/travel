@@ -37,6 +37,7 @@ dev = [
   "pypdf==7.4.0",
   "pytest==9.2.0",
   "pytest-cov==7.1.0",
+  "pytest-xdist==3.8.0",
   "python-travel",
   "ruff==0.17.7",
   "ty==1.4.0",
