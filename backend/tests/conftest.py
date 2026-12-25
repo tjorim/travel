@@ -10,6 +10,20 @@ from app.core.authlimit import failed_authentication  # noqa: E402
 from app.core.ratelimit import limiter  # noqa: E402
 
 
+def pytest_xdist_auto_num_workers(config: pytest.Config) -> int | None:
+    """One worker per CPU for the full suite, none for a selection: starting the workers takes longer than a few tests.
+
+    An `-n` on the command line decides for itself.
+    """
+    arguments = config.invocation_params.args
+    if any(str(argument).startswith(("-n", "--numprocesses")) for argument in arguments):
+        return None
+    options = config.option
+    selection = options.keyword or options.markexpr or options.lf or options.collectonly
+    full = config.args_source is pytest.Config.ArgsSource.TESTPATHS and not selection
+    return None if full else 0
+
+
 @pytest.fixture(autouse=True)
 def _delivery_rate_limit_off():
     # Every test client shares one address, so the visitor limits would otherwise count across unrelated tests.

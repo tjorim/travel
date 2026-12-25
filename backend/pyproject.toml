@@ -48,6 +48,8 @@ packages = ["app"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# `-n auto` runs the full suite in parallel; `tests/conftest.py` keeps targeted runs serial.
+addopts = "-n auto"
 # Third-party deprecations we cannot fix here; each entry is scoped to the emitting
 # module. Drop an entry once its upstream release stops warning.
 filterwarnings = [
