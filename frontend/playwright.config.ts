@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 // Another dev server may already hold the default port (for example from a second worktree).
 const port = Number(process.env.PLAYWRIGHT_PORT ?? 4173);
 
-// Browser smoke checks against the Vite dev server with the API mocked in the page (see e2e/mock-api.ts), so no owner
+// Browser smoke checks against a build of the app (vite.e2e.config.ts) with the API mocked in the page (see e2e/mock-api.ts), so no owner
 // session, database or media is needed. Authenticated runs against a real Keycloak realm are out of scope.
 export default defineConfig({
   testDir: "./e2e",
@@ -30,7 +30,8 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: `pnpm exec vite --port ${port} --strictPort`,
+    // Built once, a page load is a handful of static files; the dev server sends every module separately.
+    command: `pnpm exec vite build -c vite.e2e.config.ts && pnpm exec vite preview -c vite.e2e.config.ts --port ${port} --strictPort`,
     url: `http://localhost:${port}/admin/`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
