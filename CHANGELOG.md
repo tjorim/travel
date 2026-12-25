@@ -95,6 +95,7 @@ allowed scopes are listed in `release.config.json`, and `check` validates `[Unre
 - `Caddyfile.example` sends `{client_ip}` as `X-Real-IP` on every proxied route and explains the trusted-proxy settings a CDN needs; the local Compose stack gives Caddy a fixed address (#494, #495).
 - **Web:** Bump `@tanstack/react-form` to the exact `2.0.0-alpha.3` and move the owner forms to its API: validators and listeners with explicit triggers, `field.value` and `field.errors`, `form.atom` selectors and array fields (#469).
 - Keep generated API schema files out of CodeRabbit reviews so large API changes stay under its file limit. Reviews remain on request only.
+- CI runs the frontend unit tests with a worker per CPU instead of two.
 - **Web:** Record why visitor, owner and shared code stay separated by the import check rather than by top-level folders (#370).
 - **Web:** Split the shared trip map into map setup, layers, framing and controls (#370).
 - **Web:** Split visitor routing, trip listings, collection views and trip delivery into separate modules (#370).
