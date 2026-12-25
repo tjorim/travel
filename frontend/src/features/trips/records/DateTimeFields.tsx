@@ -1,7 +1,7 @@
 import { CalendarIcon } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { Input } from "@/components/ui/input";
-import type { AnyFieldApi } from "@tanstack/react-form";
+import type { ReactFormField } from "@tanstack/react-form";
 import {
   dateFromIso,
   formatDateInput,
@@ -21,7 +21,7 @@ import { optionalNote, useFieldErrors } from "@/components/forms/fields";
 import { UNREADABLE_ENTRY } from "@/lib/unreadable-entry";
 
 type PickerProps = {
-  field: AnyFieldApi;
+  field: ReactFormField;
   label: string;
   optional?: string | boolean;
   required?: boolean;
@@ -133,7 +133,7 @@ function FieldTitle({ label, optional }: Pick<PickerProps, "label" | "optional">
   );
 }
 
-const entryValue = (field: AnyFieldApi) => String(field.value ?? "");
+const entryValue = (field: ReactFormField) => String(field.value ?? "");
 
 /** A calendar button beside a date input. The popover returns focus to the input when it closes. */
 function DateInput({

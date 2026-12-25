@@ -8,9 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import type {
-  AnyFieldApi,
   FieldValidator,
   FieldValidatorContext,
+  ReactFormField,
   ValidationIssue,
 } from "@tanstack/react-form";
 import {
@@ -104,7 +104,7 @@ export function RecordForm({
   );
 }
 
-export function useFieldErrors(field: AnyFieldApi, companion?: AnyFieldApi) {
+export function useFieldErrors(field: ReactFormField, companion?: ReactFormField) {
   useLocale();
   const serverErrors = useContext(ServerFieldErrors);
   const server = serverErrors[field.name] ?? (companion ? serverErrors[companion.name] : undefined);
@@ -117,7 +117,7 @@ export function useFieldErrors(field: AnyFieldApi, companion?: AnyFieldApi) {
   return { message: errors[0] ?? null, invalid: errors.length > 0 };
 }
 
-type Common = { field: AnyFieldApi; label: string; optional?: string | boolean };
+type Common = { field: ReactFormField; label: string; optional?: string | boolean };
 
 export const optionalNote = (optional: Common["optional"]) =>
   optional ? (
@@ -137,7 +137,7 @@ export function TextField({
   ...input
 }: Common & {
   /** The same text in the other language: its errors show here too, as only one language is on screen. */
-  companion?: AnyFieldApi;
+  companion?: ReactFormField;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "onBlur" | "name">) {
   useLocale();
   const { message, invalid } = useFieldErrors(field, companion);
@@ -294,7 +294,7 @@ export function CheckboxField({
   label,
   className = "flex items-center gap-2 rounded-lg border border-travel-divider bg-travel-surface px-2.75 py-2.5 font-semibold",
   ...input
-}: { field: AnyFieldApi; label: ReactNode; className?: string } & Omit<
+}: { field: ReactFormField; label: ReactNode; className?: string } & Omit<
   ComponentProps<typeof TravelCheckbox>,
   "checked" | "defaultChecked" | "onCheckedChange" | "name" | "children" | "className"
 >) {
