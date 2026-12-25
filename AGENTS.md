@@ -53,7 +53,7 @@ pnpm format              # rewrites files in place
 pnpm format:check        # what CI runs
 pnpm format:repo         # same for ../.github, ../scripts and the root JSON files (format:repo:check in CI)
 pnpm test                # Vitest (MSW-mocked API); test:watch for watch mode; `pnpm test --coverage` checks the thresholds CI enforces
-pnpm test:e2e            # Playwright smoke and axe checks against the Vite dev server with the API mocked
+pnpm test:e2e            # Playwright smoke and axe checks against a build of the app with the API mocked
 pnpm test:e2e:offline    # builds, then runs the service-worker/offline specs
 pnpm build
 pnpm bundle:check        # bundle budgets (bundle:report prints them, bundle:test tests the script)
@@ -246,7 +246,8 @@ the migration cycle need a PostgreSQL database. Other components have their own 
 `.github/workflows/ci.yml` detects which components a change touches and calls the component workflows
 (`backend-ci.yml` and `frontend-ci.yml`); unchanged components show as skipped. The
 `CI gate` job fails when any needed job failed or was cancelled. CodeQL runs through GitHub's default setup (repository settings), so there are no `codeql-*.yml` files here; do not add them while the default setup is on, because GitHub rejects advanced-workflow uploads in that case. The `Frontend` caller runs `Frontend / Checks` and
-`Frontend / E2E shard n/3` (three Playwright shards, with the Chromium cache keyed by the Playwright version); the
+`Frontend / E2E shard n/2` (two Playwright shards of four workers against a build, with the headless Chromium cache
+keyed by the Playwright version); the
 `Backend` caller runs `Backend / Checks` against PostgreSQL, including the migration upgrade/downgrade cycle with a
 pinned `ffmpeg`. `ci.yml` itself also runs the Python client, Home Assistant, HACS, dependency-audit,
 release-metadata and repository-formatting jobs. Action versions are pinned to commit SHAs with the version in a

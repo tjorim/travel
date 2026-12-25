@@ -1,21 +1,23 @@
 # End-to-end checks
 
-Run `pnpm test:e2e` from `frontend/` against the mocked API.
+Run `pnpm test:e2e` from `frontend/` against the mocked API. Playwright builds the app with
+`vite.e2e.config.ts` into `node_modules/.e2e-dist` and serves that build. The build also holds
+`/admin/e2e/offline-store.js`, the one application module a spec imports in the page.
+
+A server that already listens on the port is reused outside CI. To debug against the dev server, start
+`pnpm dev --port 4173` first; `offline.spec.ts` and the failed-chunk tests in `smoke.spec.ts` need the build.
 
 ## CI sharding
 
-The CI workflow runs all 404 smoke/accessibility tests in three parallel shards
-(`--shard=N/3`, 135/135/134 tests), with fail-fast disabled. No locale, theme,
-viewport, screenshot or axe coverage is removed. Each shard uses two workers.
-Local drawer repeats passed 12/12 with one worker (2.4 min) and two workers
-(1.5 min). A clean two-worker shard passed 135/135 in 3.2 min without retries.
-CI timings must measure the runner rather than extrapolate from local timings.
+The CI workflow runs all tests in two parallel shards (`--shard=N/2`) of four workers, with
+fail-fast disabled. Workers pay off because the build is served as static files: the dev server
+sent hundreds of separate modules per page and kept a CPU busy.
 
 The aggregate retains the `Frontend end-to-end` check name and feeds `CI gate`.
 It rejects failed, cancelled or unexpectedly skipped shards. When component
 detection skips frontend checks, the aggregate is also skipped.
-Browser binaries are cached by OS, architecture and installed Playwright version;
-system dependencies are installed even on cache hits.
+The headless Chromium is cached by OS, architecture and installed Playwright version;
+system dependencies are installed only when the runner lacks one.
 
 Failed shards upload `playwright-failure-N` containing retained failure traces
 and a blob report. Open traces with `pnpm exec playwright show-trace <trace.zip>`;
