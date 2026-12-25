@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { choosePreferences, mockApi } from "./mock-api";
+import { looks } from "./looks";
 
 // Synthetic authored content only. The private strings below are never sent by the real server; they are injected so
 // that any field outside the visitor allowlist reaching the page would be caught.
@@ -134,40 +135,36 @@ async function open(page: Page, locale: "nl" | "en", theme: "light" | "dark") {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 }
 
-for (const locale of ["nl", "en"] as const) {
-  for (const theme of ["light", "dark"] as const) {
-    for (const width of [1280, 390]) {
-      test(`area and day context sits with its update ${locale} ${theme} ${width}`, async ({
-        page,
-      }, testInfo) => {
-        await page.setViewportSize({ width, height: 900 });
-        await open(page, locale, theme);
-        const grouped = page.locator("article [data-update-context]");
-        await expect(grouped).toHaveCount(1);
-        const label = locale === "en" ? "Same area and day" : "Zelfde plek en dag";
-        await expect(grouped).toHaveAccessibleName(label);
-        const arrival = page.locator("#update-a");
-        await expect(arrival.locator("[data-update-context]")).toContainText("Harbour walk");
-        await expect(arrival.locator("[data-update-context]")).toContainText("Keelung");
-        await expect(arrival.locator("[data-update-context] #route-route-a")).toHaveCount(1);
-        await expect(arrival.locator("[data-update-context] #stay-stay-a")).toHaveCount(1);
-        // The ambiguous repeat visit and the month-precision visit keep their own blocks.
-        await expect(page.locator("#visit-visit-repeat [data-update-context]")).toHaveCount(0);
-        await expect(page.locator("#visit-visit-repeat")).toHaveCount(1);
-        await expect(page.locator("#visit-visit-undated")).toHaveCount(1);
-        await expect(page.locator("#visit-visit-a")).toHaveCount(1);
-        const html = await page.content();
-        for (const value of PRIVATE) expect(html).not.toContain(value);
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-        expect(
-          (
-            await new AxeBuilder({ page })
-              .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-              .analyze()
-          ).violations.map((violation) => violation.id),
-        ).toEqual([]);
-        await page.screenshot({ path: testInfo.outputPath("context.png"), fullPage: true });
-      });
-    }
-  }
+for (const [locale, theme, width] of looks([1280, 390])) {
+  test(`area and day context sits with its update ${locale} ${theme} ${width}`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, locale, theme);
+    const grouped = page.locator("article [data-update-context]");
+    await expect(grouped).toHaveCount(1);
+    const label = locale === "en" ? "Same area and day" : "Zelfde plek en dag";
+    await expect(grouped).toHaveAccessibleName(label);
+    const arrival = page.locator("#update-a");
+    await expect(arrival.locator("[data-update-context]")).toContainText("Harbour walk");
+    await expect(arrival.locator("[data-update-context]")).toContainText("Keelung");
+    await expect(arrival.locator("[data-update-context] #route-route-a")).toHaveCount(1);
+    await expect(arrival.locator("[data-update-context] #stay-stay-a")).toHaveCount(1);
+    // The ambiguous repeat visit and the month-precision visit keep their own blocks.
+    await expect(page.locator("#visit-visit-repeat [data-update-context]")).toHaveCount(0);
+    await expect(page.locator("#visit-visit-repeat")).toHaveCount(1);
+    await expect(page.locator("#visit-visit-undated")).toHaveCount(1);
+    await expect(page.locator("#visit-visit-a")).toHaveCount(1);
+    const html = await page.content();
+    for (const value of PRIVATE) expect(html).not.toContain(value);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze()
+      ).violations.map((violation) => violation.id),
+    ).toEqual([]);
+    await page.screenshot({ path: testInfo.outputPath("context.png"), fullPage: true });
+  });
 }

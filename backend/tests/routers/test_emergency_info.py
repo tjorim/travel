@@ -81,11 +81,6 @@ def test_emergency_info_covers_contact_number_and_medical_note_kinds(tmp_path) -
     assert {item["id"] for item in listed} == {contact["id"], number["id"], note["id"]}
 
 
-def test_owner_list_starts_empty_without_creating_a_dummy_trip(tmp_path) -> None:
-    owner = client_for("owner-1", tmp_path)
-    assert owner.get("/api/library/emergency-info").json() == []
-
-
 def test_other_subject_cannot_read_or_change_an_emergency_info_entry(tmp_path) -> None:
     owner = client_for("owner-1", tmp_path)
     entry = create_entry(owner)

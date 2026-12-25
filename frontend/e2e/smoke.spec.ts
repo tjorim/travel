@@ -1,8 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { locales, message, type Locale } from "./messages";
+import { message, type Locale } from "./messages";
 import { choosePreferences, mockApi, ownerTrip, sharedToken, signInOwner } from "./mock-api";
+import { LOOKS, looks } from "./looks";
 
 const themes = ["light", "dark"] as const;
 const narrow = { width: 360, height: 740 };
@@ -264,47 +265,41 @@ test.describe("deferred owner views", () => {
 
 test.describe("accessibility", () => {
   test.use({ viewport: narrow });
-  for (const locale of locales) {
-    for (const theme of themes) {
-      for (const screen of screens(locale)) {
-        test(`${screen.name} has no axe violations (${locale}, ${theme}, narrow)`, async ({
-          page,
-        }) => {
-          await open(page, screen.path, locale, theme, screen.owner);
-          await expect(screen.ready(page).first()).toBeVisible();
-          await expectNoAxeViolations(page);
-          // A narrow layout must not need sideways scrolling.
-          const overflow = await page.evaluate(
-            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          );
-          expect(overflow).toBeLessThanOrEqual(0);
-        });
-      }
+  for (const [locale, theme] of LOOKS) {
+    for (const screen of screens(locale)) {
+      test(`${screen.name} has no axe violations (${locale}, ${theme}, narrow)`, async ({
+        page,
+      }) => {
+        await open(page, screen.path, locale, theme, screen.owner);
+        await expect(screen.ready(page).first()).toBeVisible();
+        await expectNoAxeViolations(page);
+        // A narrow layout must not need sideways scrolling.
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(overflow).toBeLessThanOrEqual(0);
+      });
     }
   }
 });
 
 test.describe("account popover", () => {
-  for (const viewport of [narrow, { width: 1280, height: 800 }]) {
-    for (const locale of locales) {
-      for (const theme of themes) {
-        test(`opens inside the viewport without axe violations (${locale}, ${theme}, ${viewport.width}px)`, async ({
-          page,
-        }) => {
-          await page.setViewportSize(viewport);
-          await open(page, "/admin/trips", locale, theme, true);
-          const trigger = page.getByRole("button", { name: message(locale, "account") });
-          await trigger.click();
-          const signOut = page.getByRole("button", { name: message(locale, "sign_out") });
-          await expect(signOut).toBeVisible();
-          const box = await signOut.boundingBox();
-          expect(box && box.x >= 0 && box.x + box.width <= viewport.width).toBe(true);
-          await expectNoAxeViolations(page);
-          await page.keyboard.press("Escape");
-          await expect(signOut).toBeHidden();
-          await expect(trigger).toBeFocused();
-        });
-      }
-    }
+  for (const [locale, theme, viewport] of looks([narrow, { width: 1280, height: 800 }])) {
+    test(`opens inside the viewport without axe violations (${locale}, ${theme}, ${viewport.width}px)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await open(page, "/admin/trips", locale, theme, true);
+      const trigger = page.getByRole("button", { name: message(locale, "account") });
+      await trigger.click();
+      const signOut = page.getByRole("button", { name: message(locale, "sign_out") });
+      await expect(signOut).toBeVisible();
+      const box = await signOut.boundingBox();
+      expect(box && box.x >= 0 && box.x + box.width <= viewport.width).toBe(true);
+      await expectNoAxeViolations(page);
+      await page.keyboard.press("Escape");
+      await expect(signOut).toBeHidden();
+      await expect(trigger).toBeFocused();
+    });
   }
 });

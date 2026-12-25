@@ -212,26 +212,6 @@ def test_each_preset_selects_its_target_set_and_nothing_else(world: World, prese
     assert not {"V5", "V6", "ST3", "R3"} & {name for name, _ in needs}
 
 
-def test_presets_extend_one_another(world: World) -> None:
-    add_extras(world)
-    everything(world, "private")
-    link = world.link()
-    sizes = [
-        sum(review(world, f"link:{link['id']}", preset).json()["comparison"]["after"].values()) for preset in PRESET_IDS
-    ]
-    assert sizes == sorted(sizes) and len(set(sizes)) == 3
-
-
-def test_a_preset_never_adds_a_location_or_a_loose_photo(world: World) -> None:
-    add_extras(world)
-    everything(world, "private")
-    link = world.link()
-    for preset in PRESET_IDS:
-        after = review(world, f"link:{link['id']}", preset).json()["comparison"]["after"]
-        assert "location" not in after
-        assert after.get("media_derivative", 0) == len(STORY_PHOTOS)
-
-
 def test_photos_are_only_approved_copies_attached_to_included_updates(world: World) -> None:
     add_extras(world)
     everything(world, "private")

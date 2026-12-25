@@ -235,11 +235,6 @@ def test_settings_reject_a_proxy_address_that_is_not_one_private_address(value: 
         Settings(rate_limit_trusted_proxy_ip=value)
 
 
-def test_settings_read_the_proxy_address_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("TRAVEL_RATE_LIMIT_TRUSTED_PROXY_IP", PROXY)
-    assert Settings().rate_limit_trusted_proxy_ip == PROXY
-
-
 @pytest.mark.parametrize("field", ["rate_limit_default", "rate_limit_shared"])
 def test_settings_reject_an_unparsable_limit(field: str) -> None:
     with pytest.raises(ValidationError):

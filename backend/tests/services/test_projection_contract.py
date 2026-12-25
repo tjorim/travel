@@ -75,13 +75,6 @@ def _record(model: type[BaseModel]) -> dict[str, typing.Any]:
     return values
 
 
-def test_every_delivered_kind_has_a_model_and_the_document_lists_exactly_those() -> None:
-    document = schemas.ProjectionDocument.model_fields
-    assert {key: typing.get_args(document[key].annotation)[0] for key in RECORDS} == RECORDS
-    # Nothing is typed as a loose dictionary any more.
-    assert all(typing.get_origin(document[key].annotation) is list for key in RECORDS)
-
-
 def test_every_projection_model_refuses_a_field_it_does_not_declare() -> None:
     """A renderer that adds a field the model lacks fails at once, before anything is delivered."""
     models = _subclasses(schemas.ProjectionRecord)

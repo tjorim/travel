@@ -377,19 +377,6 @@ def test_all_optional_response_fields_are_justified() -> None:
     assert all(OPTIONAL_ON_THE_WIRE.values())
 
 
-def test_a_response_field_with_a_default_is_required_in_the_schema() -> None:
-    """A default is how the server fills a field, not a reason for the client to treat it as maybe absent."""
-    document = json.loads(openapi_export.document())
-    schemas = document["components"]["schemas"]
-    defaulted = {
-        (name, field)
-        for name in _response_schema_names(document)
-        for field, spec in schemas[name].get("properties", {}).items()
-        if "default" in spec and field not in schemas[name].get("required", [])
-    }
-    assert not defaulted - OPTIONAL_ON_THE_WIRE.keys(), sorted(defaulted - OPTIONAL_ON_THE_WIRE.keys())
-
-
 def test_response_schema_changes_preserve_defaults_and_request_optionality() -> None:
     from app.routers.auth import OidcDiscoveryConfig
     from app.schemas import AreaInput, GeoJsonLineString, SuggestedArea

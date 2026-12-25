@@ -2,6 +2,7 @@ import type * as Api from "../src/api-schema";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { choosePreferences, mockApi } from "./mock-api";
+import { LOOKS, looks } from "./looks";
 
 // Synthetic authored content only; evidence contains no owner trip data.
 const lorem =
@@ -128,40 +129,34 @@ const cases = {
 };
 
 for (const [name, data] of Object.entries(cases)) {
-  for (const locale of ["nl", "en"] as const) {
-    for (const theme of ["light", "dark"] as const) {
-      for (const width of [360, 820, 1920]) {
-        test(`story ${name} ${locale} ${theme} ${width}`, async ({ page }, testInfo) => {
-          await page.setViewportSize({ width, height: 1000 });
-          await open(page, data, locale, theme);
-          if (!data.updates.length) {
-            await expect(
-              page.getByRole("button", {
-                name: locale === "en" ? "Choose an update" : "Kies een update",
-              }),
-            ).toHaveCount(0);
-          }
-          if (data.cover) {
-            const image = page.locator("header img");
-            await expect(image).toBeVisible();
-            await expect
-              .poll(() => image.evaluate((img: HTMLImageElement) => img.complete))
-              .toBe(true);
-          } else {
-            await expect(page.locator("header img")).toHaveCount(0);
-          }
-          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-          expect(
-            (
-              await new AxeBuilder({ page })
-                .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-                .analyze()
-            ).violations.map((violation) => violation.id),
-          ).toEqual([]);
-          await page.screenshot({ path: testInfo.outputPath("story.png"), fullPage: true });
-        });
+  for (const [locale, theme, width] of looks([360, 820, 1920])) {
+    test(`story ${name} ${locale} ${theme} ${width}`, async ({ page }, testInfo) => {
+      await page.setViewportSize({ width, height: 1000 });
+      await open(page, data, locale, theme);
+      if (!data.updates.length) {
+        await expect(
+          page.getByRole("button", {
+            name: locale === "en" ? "Choose an update" : "Kies een update",
+          }),
+        ).toHaveCount(0);
       }
-    }
+      if (data.cover) {
+        const image = page.locator("header img");
+        await expect(image).toBeVisible();
+        await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete)).toBe(true);
+      } else {
+        await expect(page.locator("header img")).toHaveCount(0);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      expect(
+        (
+          await new AxeBuilder({ page })
+            .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+            .analyze()
+        ).violations.map((violation) => violation.id),
+      ).toEqual([]);
+      await page.screenshot({ path: testInfo.outputPath("story.png"), fullPage: true });
+    });
   }
 }
 
@@ -238,105 +233,101 @@ test("story navigation keeps its anchors and opens the chosen update", async ({ 
 });
 
 for (const audience of ["public", "share"] as const) {
-  for (const locale of ["en", "nl"] as const) {
-    for (const theme of ["light", "dark"] as const) {
-      test(`responsive update chooser ${audience} ${locale} ${theme}`, async ({ page }) => {
-        const path = audience === "public" ? "/trips/exampleland-2054" : "/share/synthetic";
-        const api =
-          audience === "public" ? "/api/public/trips/exampleland-2054" : "/api/shared/synthetic";
-        const updates = Array.from({ length: 24 }, (_, i) => ({
-          id: `update-${i}`,
-          title: `Synthetic authored update ${i + 1}`,
-          body: "Synthetic story.",
-        }));
-        await mockApi(page);
-        await page.route(`**${api}`, (route) =>
-          route.fulfill({
-            json: trip({
-              schema_version:
-                audience === "public" ? "travel/public-trip@1" : "travel/unlisted-trip@1",
-              updates,
-              cover: null,
-              media: [],
-            }) satisfies Api.ProjectionDocument,
-          }),
-        );
-        await choosePreferences(page, locale, theme);
-        await page.setViewportSize({ width: 1099, height: 800 });
-        await page.goto(`${path}#update-23`);
-        const target = page.locator("#update-23");
-        await expect(target).toBeFocused();
-        await expect(target).toBeInViewport();
-        const chooser = page.getByRole("button", {
-          name: locale === "en" ? "Choose an update" : "Kies een update",
-        });
-        await expect(chooser).toHaveAttribute("aria-expanded", "false");
-        await expect(chooser).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-        await page.goto(path);
-        const history = await page.evaluate(() => window.history.length);
-        await chooser.focus();
-        await page.keyboard.press("Enter");
-        expect(await page.evaluate(() => window.history.length)).toBe(history);
-        const nav = page.getByRole("navigation", {
-          name: locale === "en" ? "Updates in this story" : "Updates in dit verhaal",
-        });
-        await expect(nav.getByRole("link")).toHaveCount(24);
-        for (let i = 0; i < 24; i++) await page.keyboard.press("Tab");
-        await expect(
-          nav.getByRole("link", { name: "Synthetic authored update 24", exact: true }),
-        ).toBeFocused();
-        await expect(page.locator("a:focus")).toHaveAttribute("href", "#update-23");
-        await page.keyboard.press("Enter");
-        await expect(target).toBeFocused();
-        await expect(target).toBeInViewport();
-        await page.goBack();
-        await expect(page).toHaveURL(new RegExp(`${path}$`));
-        await page.setViewportSize({ width: 1100, height: 800 });
-        await expect(chooser).toBeVisible();
-        await expect(nav.getByRole("link")).toHaveCount(24);
-        await page.setViewportSize({ width: 390, height: 844 });
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  for (const [locale, theme] of LOOKS) {
+    test(`responsive update chooser ${audience} ${locale} ${theme}`, async ({ page }) => {
+      const path = audience === "public" ? "/trips/exampleland-2054" : "/share/synthetic";
+      const api =
+        audience === "public" ? "/api/public/trips/exampleland-2054" : "/api/shared/synthetic";
+      const updates = Array.from({ length: 24 }, (_, i) => ({
+        id: `update-${i}`,
+        title: `Synthetic authored update ${i + 1}`,
+        body: "Synthetic story.",
+      }));
+      await mockApi(page);
+      await page.route(`**${api}`, (route) =>
+        route.fulfill({
+          json: trip({
+            schema_version:
+              audience === "public" ? "travel/public-trip@1" : "travel/unlisted-trip@1",
+            updates,
+            cover: null,
+            media: [],
+          }) satisfies Api.ProjectionDocument,
+        }),
+      );
+      await choosePreferences(page, locale, theme);
+      await page.setViewportSize({ width: 1099, height: 800 });
+      await page.goto(`${path}#update-23`);
+      const target = page.locator("#update-23");
+      await expect(target).toBeFocused();
+      await expect(target).toBeInViewport();
+      const chooser = page.getByRole("button", {
+        name: locale === "en" ? "Choose an update" : "Kies een update",
       });
-    }
+      await expect(chooser).toHaveAttribute("aria-expanded", "false");
+      await expect(chooser).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      await page.goto(path);
+      const history = await page.evaluate(() => window.history.length);
+      await chooser.focus();
+      await page.keyboard.press("Enter");
+      expect(await page.evaluate(() => window.history.length)).toBe(history);
+      const nav = page.getByRole("navigation", {
+        name: locale === "en" ? "Updates in this story" : "Updates in dit verhaal",
+      });
+      await expect(nav.getByRole("link")).toHaveCount(24);
+      for (let i = 0; i < 24; i++) await page.keyboard.press("Tab");
+      await expect(
+        nav.getByRole("link", { name: "Synthetic authored update 24", exact: true }),
+      ).toBeFocused();
+      await expect(page.locator("a:focus")).toHaveAttribute("href", "#update-23");
+      await page.keyboard.press("Enter");
+      await expect(target).toBeFocused();
+      await expect(target).toBeInViewport();
+      await page.goBack();
+      await expect(page).toHaveURL(new RegExp(`${path}$`));
+      await page.setViewportSize({ width: 1100, height: 800 });
+      await expect(chooser).toBeVisible();
+      await expect(nav.getByRole("link")).toHaveCount(24);
+      await page.setViewportSize({ width: 390, height: 844 });
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    });
   }
 }
 
-for (const locale of ["en", "nl"] as const) {
-  for (const theme of ["light", "dark"] as const) {
-    for (const variant of ["cover", "failed cover", "empty"] as const) {
-      test(`shared disclosure ${variant} ${locale} ${theme}`, async ({ page }) => {
-        await page.setViewportSize({ width: 390, height: 844 });
-        await mockApi(page);
-        await page.route("**/api/shared/synthetic", (route) =>
-          route.fulfill({
-            json: trip({
-              schema_version: "travel/unlisted-trip@1",
-              ...(variant === "empty" ? { updates: [], media: [], cover: null } : {}),
-            }) satisfies Api.ProjectionDocument,
-          }),
-        );
-        await page.route("**/api/shared/synthetic/files/*", (route) =>
-          variant === "failed cover"
-            ? route.abort()
-            : route.fulfill({ contentType: "image/svg+xml", body: coverSvg(0) }),
-        );
-        await choosePreferences(page, locale, theme);
-        await page.goto("/share/synthetic");
-        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-        const chooser = page.getByRole("button", {
-          name: locale === "en" ? "Choose an update" : "Kies een update",
-        });
-        if (variant === "empty") await expect(chooser).toHaveCount(0);
-        else {
-          await expect(chooser).toHaveAttribute("aria-expanded", "false");
-          await chooser.click();
-          await expect(page.getByRole("link", { name: "Market day", exact: true })).toBeVisible();
-        }
-        if (variant === "cover") await expect(page.locator("header img")).toBeVisible();
-        else await expect(page.locator("header img")).toHaveCount(0);
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+for (const [locale, theme] of LOOKS) {
+  for (const variant of ["cover", "failed cover", "empty"] as const) {
+    test(`shared disclosure ${variant} ${locale} ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await mockApi(page);
+      await page.route("**/api/shared/synthetic", (route) =>
+        route.fulfill({
+          json: trip({
+            schema_version: "travel/unlisted-trip@1",
+            ...(variant === "empty" ? { updates: [], media: [], cover: null } : {}),
+          }) satisfies Api.ProjectionDocument,
+        }),
+      );
+      await page.route("**/api/shared/synthetic/files/*", (route) =>
+        variant === "failed cover"
+          ? route.abort()
+          : route.fulfill({ contentType: "image/svg+xml", body: coverSvg(0) }),
+      );
+      await choosePreferences(page, locale, theme);
+      await page.goto("/share/synthetic");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const chooser = page.getByRole("button", {
+        name: locale === "en" ? "Choose an update" : "Kies een update",
       });
-    }
+      if (variant === "empty") await expect(chooser).toHaveCount(0);
+      else {
+        await expect(chooser).toHaveAttribute("aria-expanded", "false");
+        await chooser.click();
+        await expect(page.getByRole("link", { name: "Market day", exact: true })).toBeVisible();
+      }
+      if (variant === "cover") await expect(page.locator("header img")).toBeVisible();
+      else await expect(page.locator("header img")).toHaveCount(0);
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    });
   }
 }
 
@@ -508,80 +499,77 @@ test("a trip without a cover keeps the text header, and a failed cover falls bac
 });
 
 for (const audience of ["public", "share"] as const) {
-  for (const locale of ["nl", "en"] as const) {
-    for (const theme of ["light", "dark"] as const) {
-      test(`compact first screen ${audience} ${locale} ${theme}`, async ({ page }) => {
-        // This case visits every viewport; budget for all navigations on a busy host.
-        test.setTimeout(120_000);
-        await mockApi(page);
-        const api =
-          audience === "public"
-            ? "/api/public/trips/compact"
-            : "/api/shared/synthetic-compact-capability";
-        const path =
-          audience === "public" ? "/trips/compact" : "/share/synthetic-compact-capability";
-        await page.route(`**${api}`, (route) =>
-          route.fulfill({
-            json: trip({
-              updates: [
-                ...trip().updates,
-                { id: "update-c", title: "Mountain path", body: "Synthetic note." },
-              ],
-              media: Array.from({ length: 12 }, (_, i) => ({
-                ...photos[i % photos.length],
-                id: `media-${i}`,
-                image: { id: `media-${i}` },
-                update: i < 1 ? "update-a" : i < 4 ? "update-b" : "update-c",
-              })),
+  for (const [locale, theme] of LOOKS) {
+    test(`compact first screen ${audience} ${locale} ${theme}`, async ({ page }) => {
+      // This case visits every viewport; budget for all navigations on a busy host.
+      test.setTimeout(120_000);
+      await mockApi(page);
+      const api =
+        audience === "public"
+          ? "/api/public/trips/compact"
+          : "/api/shared/synthetic-compact-capability";
+      const path = audience === "public" ? "/trips/compact" : "/share/synthetic-compact-capability";
+      await page.route(`**${api}`, (route) =>
+        route.fulfill({
+          json: trip({
+            updates: [
+              ...trip().updates,
+              { id: "update-c", title: "Mountain path", body: "Synthetic note." },
+            ],
+            media: Array.from({ length: 12 }, (_, i) => ({
+              ...photos[i % photos.length],
+              id: `media-${i}`,
+              image: { id: `media-${i}` },
+              update: i < 1 ? "update-a" : i < 4 ? "update-b" : "update-c",
+            })),
 
-              schema_version:
-                audience === "public" ? "travel/public-trip@1" : "travel/unlisted-trip@1",
-            }) satisfies Api.ProjectionDocument,
-          }),
-        );
-        await page.route(`**${api}/files/*`, (route) =>
-          route.fulfill({ contentType: "image/svg+xml", body: coverSvg(0) }),
-        );
-        await choosePreferences(page, locale, theme);
-        for (const [width, height] of [
-          [1280, 720],
-          [1440, 900],
-          [1920, 1080],
-          [820, 1180],
-          [390, 844],
-          [360, 800],
-          [720, 450],
-        ]) {
-          await page.setViewportSize({ width, height });
-          await page.goto(path);
-          const title = page.getByRole("heading", { level: 1 });
-          await expect(title).toBeInViewport();
-          // On a short landscape phone the saved-link notice of an unlisted link takes the room the first update needs.
-          if (audience === "share" && height < 500)
-            await expect(
-              page.getByRole("button", { name: /Forget this link|Vergeet deze link/ }),
-            ).toBeInViewport();
-          else await expect(page.locator("#update-a h3")).toBeInViewport();
-          // The hero is a bounded band that carries the title; the first update still starts inside the first screen.
-          const hero = (await page.locator("[data-hero]").boundingBox())!;
-          expect(hero.height).toBeLessThanOrEqual(height * 0.5);
-          expect(hero.width).toBeGreaterThan(width - 80);
-          const heading = (await title.boundingBox())!;
-          expect(heading.y).toBeGreaterThanOrEqual(hero.y);
-          expect(heading.y + heading.height).toBeLessThanOrEqual(hero.y + hero.height + 1);
-          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-        }
-        await page.setViewportSize({ width: 360, height: 800 });
-        await page
-          .getByRole("button", {
-            name: locale === "en" ? "Preferences" : "Voorkeuren",
-            exact: true,
-          })
-          .click();
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-        await page.keyboard.press("Escape");
-      });
-    }
+            schema_version:
+              audience === "public" ? "travel/public-trip@1" : "travel/unlisted-trip@1",
+          }) satisfies Api.ProjectionDocument,
+        }),
+      );
+      await page.route(`**${api}/files/*`, (route) =>
+        route.fulfill({ contentType: "image/svg+xml", body: coverSvg(0) }),
+      );
+      await choosePreferences(page, locale, theme);
+      for (const [width, height] of [
+        [1280, 720],
+        [1440, 900],
+        [1920, 1080],
+        [820, 1180],
+        [390, 844],
+        [360, 800],
+        [720, 450],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await page.goto(path);
+        const title = page.getByRole("heading", { level: 1 });
+        await expect(title).toBeInViewport();
+        // On a short landscape phone the saved-link notice of an unlisted link takes the room the first update needs.
+        if (audience === "share" && height < 500)
+          await expect(
+            page.getByRole("button", { name: /Forget this link|Vergeet deze link/ }),
+          ).toBeInViewport();
+        else await expect(page.locator("#update-a h3")).toBeInViewport();
+        // The hero is a bounded band that carries the title; the first update still starts inside the first screen.
+        const hero = (await page.locator("[data-hero]").boundingBox())!;
+        expect(hero.height).toBeLessThanOrEqual(height * 0.5);
+        expect(hero.width).toBeGreaterThan(width - 80);
+        const heading = (await title.boundingBox())!;
+        expect(heading.y).toBeGreaterThanOrEqual(hero.y);
+        expect(heading.y + heading.height).toBeLessThanOrEqual(hero.y + hero.height + 1);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      }
+      await page.setViewportSize({ width: 360, height: 800 });
+      await page
+        .getByRole("button", {
+          name: locale === "en" ? "Preferences" : "Voorkeuren",
+          exact: true,
+        })
+        .click();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      await page.keyboard.press("Escape");
+    });
   }
 }

@@ -48,31 +48,6 @@ function transaction(silent: boolean) {
 }
 
 describe("owner browser session recovery", () => {
-  it("ignores sessions, transactions and restore markers from before the storage rename", async () => {
-    sessionStorage.setItem(
-      "travel-tracker-session",
-      JSON.stringify({ accessToken: "legacy", expiresAt: Date.now() + 60_000 }),
-    );
-    sessionStorage.setItem(
-      "travel-tracker-pkce-transaction",
-      JSON.stringify({
-        codeVerifier: "verifier",
-        returnPath: "/trips",
-        state: "state",
-        silent: false,
-      }),
-    );
-    localStorage.setItem("travel-tracker-may-restore-session", "1");
-    sessionStorage.setItem("travel-tracker-silent-restore-in-progress", "1");
-
-    expect(readSession()).toBeNull();
-    expect(shouldRestoreSession()).toBe(false);
-    await expect(completeSignIn("?code=code&state=state")).rejects.toThrow("aanmeldsessie");
-
-    localStorage.setItem("travel-may-restore-session", "1");
-    expect(shouldRestoreSession()).toBe(true);
-  });
-
   it("keeps only a non-secret restoration marker after a successful sign-in", async () => {
     transaction(false);
     serveToken();

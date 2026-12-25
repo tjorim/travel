@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { routeAgendaRecords } from "./agenda-records";
 import { choosePreferences, mockApi, signInOwner, ownerTrip, summaryOf } from "./mock-api";
+import { looks } from "./looks";
 
 // Synthetic content only; the evidence images contain no owner trip data.
 const day = (offset: number) =>
@@ -131,62 +132,54 @@ const screens = [
   },
 ] as const;
 
-for (const locale of ["nl", "en"] as const) {
-  for (const theme of ["light", "dark"] as const) {
-    for (const width of [360, 820, 1920]) {
-      for (const screen of screens) {
-        test(`owner ${screen.name} ${locale} ${theme} ${width}`, async ({ page }, testInfo) => {
-          await page.setViewportSize({ width, height: 1000 });
-          await open(page, screen.path, locale, theme);
-          await expect(
-            page.getByRole("heading", { name: screen.heading, level: screen.level }).first(),
-          ).toBeVisible();
-          // The cover and every card have settled before measuring.
-          if (screen.name === "home" || (screen.name === "workspace" && width >= 680))
-            await expect(page.locator("main img").first()).toBeVisible();
-          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-          const results = await new AxeBuilder({ page })
-            .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-            .analyze();
-          expect(results.violations.map((violation) => violation.id)).toEqual([]);
-          await page.screenshot({ path: testInfo.outputPath("owner.png"), fullPage: true });
-        });
-      }
-    }
+for (const [locale, theme, width] of looks([360, 820, 1920])) {
+  for (const screen of screens) {
+    test(`owner ${screen.name} ${locale} ${theme} ${width}`, async ({ page }, testInfo) => {
+      await page.setViewportSize({ width, height: 1000 });
+      await open(page, screen.path, locale, theme);
+      await expect(
+        page.getByRole("heading", { name: screen.heading, level: screen.level }).first(),
+      ).toBeVisible();
+      // The cover and every card have settled before measuring.
+      if (screen.name === "home" || (screen.name === "workspace" && width >= 680))
+        await expect(page.locator("main img").first()).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      const results = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      expect(results.violations.map((violation) => violation.id)).toEqual([]);
+      await page.screenshot({ path: testInfo.outputPath("owner.png"), fullPage: true });
+    });
   }
 }
 
 // The agenda manages visits, stays and routes: rows with their status, audience and menu, and the filters above them.
-for (const locale of ["nl", "en"] as const) {
-  for (const theme of ["light", "dark"] as const) {
-    for (const width of [360, 1920]) {
-      test(`owner plan agenda ${locale} ${theme} ${width}`, async ({ page }) => {
-        await page.setViewportSize({ width, height: 1000 });
-        await open(page, "/admin/trips/trip-active/plan", locale, theme, (target) =>
-          routeAgendaRecords(target, "trip-active"),
-        );
-        const agenda = page.locator("#agenda");
-        await expect(agenda.locator("[data-agenda-record]").first()).toBeVisible();
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-        const check = async () =>
-          expect(
-            (
-              await new AxeBuilder({ page })
-                .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-                .analyze()
-            ).violations.map((violation) => violation.id),
-          ).toEqual([]);
-        await check();
-        // The same page with a row's menu open.
-        await agenda
-          .getByRole("button", { name: /^(Actions for|Acties voor) / })
-          .first()
-          .click();
-        await expect(page.getByRole("menu")).toBeVisible();
-        await check();
-      });
-    }
-  }
+for (const [locale, theme, width] of looks([360, 1920])) {
+  test(`owner plan agenda ${locale} ${theme} ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await open(page, "/admin/trips/trip-active/plan", locale, theme, (target) =>
+      routeAgendaRecords(target, "trip-active"),
+    );
+    const agenda = page.locator("#agenda");
+    await expect(agenda.locator("[data-agenda-record]").first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    const check = async () =>
+      expect(
+        (
+          await new AxeBuilder({ page })
+            .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+            .analyze()
+        ).violations.map((violation) => violation.id),
+      ).toEqual([]);
+    await check();
+    // The same page with a row's menu open.
+    await agenda
+      .getByRole("button", { name: /^(Actions for|Acties voor) / })
+      .first()
+      .click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    await check();
+  });
 }
 
 test("the trip list groups by state and opens a trip as a link", async ({ page }) => {
@@ -271,90 +264,84 @@ test("the overview puts the map beside the trip context on a wide screen", async
 
 // Effective widths include 390px at 125/150% zoom. The separate extension
 // measurement verifies actual browser zoom; these cases run in ordinary CI.
-for (const locale of ["en", "nl"] as const) {
-  for (const theme of ["light", "dark"] as const) {
-    for (const [width, height] of [
-      [1366, 768],
-      [1280, 800],
-      [1920, 1080],
-      [390, 844],
-      [312, 675],
-      [260, 563],
-    ]) {
-      for (const variant of ["empty", "dense", "cover", "failed-cover"] as const) {
-        test(`compact context ${locale} ${theme} ${width} ${variant}`, async ({ page }) => {
-          await page.setViewportSize({ width, height });
-          await open(page, "/admin/trips/trip-active/prepare", locale, theme);
-          const title =
-            locale === "en"
-              ? "A slow coastal railway journey through quiet harbours, forest villages and mountain markets in Exampleland"
-              : "Een rustige treinreis langs de kust door stille havens, bosdorpen en bergmarkten in Voorbeeldland";
-          const updates =
-            variant === "empty"
-              ? []
-              : Array.from({ length: 24 }, (_, i) => update(`u${i}`, `Synthetic update ${i}`, -i));
-          await page.route("**/api/trips", (route) =>
-            route.fulfill({
-              json: [
-                summaryOf({
-                  ...active,
-                  title,
-                  cover_url: variant.includes("cover") ? coverPath : null,
-                  travel_updates: updates,
-                }),
-              ] satisfies Api.TripSummaryResponse[],
+for (const [locale, theme, [width, height]] of looks([
+  [1366, 768],
+  [1280, 800],
+  [1920, 1080],
+  [390, 844],
+  [312, 675],
+  [260, 563],
+])) {
+  for (const variant of ["empty", "dense", "cover", "failed-cover"] as const) {
+    test(`compact context ${locale} ${theme} ${width} ${variant}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await open(page, "/admin/trips/trip-active/prepare", locale, theme);
+      const title =
+        locale === "en"
+          ? "A slow coastal railway journey through quiet harbours, forest villages and mountain markets in Exampleland"
+          : "Een rustige treinreis langs de kust door stille havens, bosdorpen en bergmarkten in Voorbeeldland";
+      const updates =
+        variant === "empty"
+          ? []
+          : Array.from({ length: 24 }, (_, i) => update(`u${i}`, `Synthetic update ${i}`, -i));
+      await page.route("**/api/trips", (route) =>
+        route.fulfill({
+          json: [
+            summaryOf({
+              ...active,
+              title,
+              cover_url: variant.includes("cover") ? coverPath : null,
+              travel_updates: updates,
             }),
-          );
-          await page.route("**/api/trips/trip-active/travel-updates", (route) =>
-            route.fulfill({ json: updates satisfies Api.TravelUpdateResponse[] }),
-          );
-          await page.route("**/api/trips/trip-active/trip-tasks", (route) =>
-            route.fulfill({
-              json: (variant === "empty"
-                ? []
-                : (Array.from(
-                    { length: 32 },
-                    (_, i) =>
-                      ({
-                        notes_html: null,
-                        id: `task-${i}`,
-                        title: `Synthetic preparation ${i}`,
-                        notes: null,
-                        due_date: null,
-                        remind_at: null,
-                        reminded_at: null,
-                        completed_at: null,
-                        links: [],
-                        created_at: "2054-10-01T12:00:00Z",
-                      }) satisfies Api.TripTaskResponse,
-                  ) satisfies Api.TripTaskResponse[] satisfies Api.TripTaskResponse[])) satisfies Api.TripTaskResponse[],
-            }),
-          );
-          if (variant === "failed-cover")
-            await page.route(`**${coverPath}`, (route) => route.fulfill({ status: 404 }));
-          await page.reload();
-          await expect(
-            page.getByRole("heading", { level: 1, name: title, exact: true }),
-          ).toBeVisible();
-          await expect(page.locator("#tasks")).toBeVisible();
-          await page.evaluate(() => document.fonts.ready);
-          if (width < 680) {
-            await expect(
-              page.getByRole("button", {
-                name: locale === "en" ? "Trip sections" : "Reisonderdelen",
-              }),
-            ).toContainText(locale === "en" ? "Prepare" : "Voorbereiden");
-          } else {
-            const breadcrumb = page.getByRole("navigation", { name: /Breadcrumb|Kruimelpad/ });
-            await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText(
-              locale === "en" ? "Prepare" : "Voorbereiden",
-            );
-          }
-          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-          const results = await new AxeBuilder({ page }).analyze();
-          expect(results.violations).toEqual([]);
-        });
+          ] satisfies Api.TripSummaryResponse[],
+        }),
+      );
+      await page.route("**/api/trips/trip-active/travel-updates", (route) =>
+        route.fulfill({ json: updates satisfies Api.TravelUpdateResponse[] }),
+      );
+      await page.route("**/api/trips/trip-active/trip-tasks", (route) =>
+        route.fulfill({
+          json: (variant === "empty"
+            ? []
+            : (Array.from(
+                { length: 32 },
+                (_, i) =>
+                  ({
+                    notes_html: null,
+                    id: `task-${i}`,
+                    title: `Synthetic preparation ${i}`,
+                    notes: null,
+                    due_date: null,
+                    remind_at: null,
+                    reminded_at: null,
+                    completed_at: null,
+                    links: [],
+                    created_at: "2054-10-01T12:00:00Z",
+                  }) satisfies Api.TripTaskResponse,
+              ) satisfies Api.TripTaskResponse[] satisfies Api.TripTaskResponse[])) satisfies Api.TripTaskResponse[],
+        }),
+      );
+      if (variant === "failed-cover")
+        await page.route(`**${coverPath}`, (route) => route.fulfill({ status: 404 }));
+      await page.reload();
+      await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible();
+      await expect(page.locator("#tasks")).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      if (width < 680) {
+        await expect(
+          page.getByRole("button", {
+            name: locale === "en" ? "Trip sections" : "Reisonderdelen",
+          }),
+        ).toContainText(locale === "en" ? "Prepare" : "Voorbereiden");
+      } else {
+        const breadcrumb = page.getByRole("navigation", { name: /Breadcrumb|Kruimelpad/ });
+        await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText(
+          locale === "en" ? "Prepare" : "Voorbereiden",
+        );
       }
-    }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      const results = await new AxeBuilder({ page }).analyze();
+      expect(results.violations).toEqual([]);
+    });
   }
 }

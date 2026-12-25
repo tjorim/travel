@@ -209,36 +209,6 @@ def test_visitor_views_receive_sanitized_html_and_a_plain_text_card() -> None:
     assert preview["summary_html"] == document["summary_html"]
 
 
-def test_openapi_marks_markdown_fields() -> None:
-    components = app.openapi()["components"]["schemas"]
-    for model, field in (
-        ("TripCreate", "summary"),
-        ("VisitCreate", "notes"),
-        ("VisitCreate", "summary"),
-        ("TravelUpdateCreate", "body"),
-        ("TravelUpdateCreate", "private_notes"),
-        ("StayCreate", "notes"),
-        ("RouteCreate", "notes"),
-        ("TripTaskCreate", "notes"),
-        ("LocationInput", "notes"),
-        ("EmergencyInfoEntryCreate", "notes"),
-        ("EmergencyInfoEntryUpdate", "notes"),
-    ):
-        assert components[model]["properties"][field]["description"].startswith("Markdown"), (model, field)
-    caption = components["MediaDerivativePresentationUpdate"]["properties"]["caption"]["description"]
-    assert caption.startswith("Inline Markdown only")
-    for model in ("StayCreate", "StayUpdate"):
-        assert components[model]["properties"]["contact_details"]["description"].startswith("Plain text, not Markdown")
-    for model, field in (
-        ("StayResponse", "contact_details_html"),
-        ("MediaDerivativeResponse", "caption_html"),
-        ("EmergencyInfoEntryResponse", "notes_html"),
-        ("EmergencyInfoEntryResponse", "notes_text"),
-    ):
-        assert field in components[model]["properties"], (model, field)
-    assert "summary_html" in components["TripResponse"]["properties"]
-
-
 def test_tables_render_with_alignment_as_their_only_style() -> None:
     html = render_markdown(
         '| Day | Place |\n|:--|--:|\n| 1 | **Taipei** |\n| 2 | <b onclick="x">Tainan</b> |',

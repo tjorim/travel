@@ -2,6 +2,7 @@ import type * as Api from "../src/api-schema";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { choosePreferences, mockApi } from "./mock-api";
+import { LOOKS } from "./looks";
 
 // Synthetic photos only: a landscape, a portrait and a very wide frame, repeated across updates of 1, 3 and 8 photos.
 const frame = (index: number) =>
@@ -100,46 +101,44 @@ const words = {
 const position = (locale: "nl" | "en", current: number, total: number) =>
   locale === "en" ? `Photo ${current} of ${total}` : `Foto ${current} van ${total}`;
 
-for (const locale of ["en", "nl"] as const) {
-  for (const theme of ["light", "dark"] as const) {
-    test(`lightbox keys, buttons, focus and axe ${locale} ${theme}`, async ({ page }) => {
-      await page.setViewportSize({ width: 1280, height: 800 });
-      await open(page, locale, theme);
-      const w = words[locale];
-      // Only the eight-photo update, whose third photo is the first one opened.
-      const trigger = page.getByRole("button", { name: `${w.open} 6` });
-      await trigger.focus();
-      await page.keyboard.press("Enter");
-      const dialog = page.getByRole("dialog");
-      await expect(dialog.getByRole("img")).toHaveAttribute("alt", "Synthetic photo 6");
-      await expect(dialog.getByText(position(locale, 3, 8))).toBeVisible();
-      await expect(dialog.getByText("Caption 6")).toBeVisible();
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+for (const [locale, theme] of LOOKS) {
+  test(`lightbox keys, buttons, focus and axe ${locale} ${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page, locale, theme);
+    const w = words[locale];
+    // Only the eight-photo update, whose third photo is the first one opened.
+    const trigger = page.getByRole("button", { name: `${w.open} 6` });
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("img")).toHaveAttribute("alt", "Synthetic photo 6");
+    await expect(dialog.getByText(position(locale, 3, 8))).toBeVisible();
+    await expect(dialog.getByText("Caption 6")).toBeVisible();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
-      await page.keyboard.press("ArrowRight");
-      await expect(dialog.getByRole("img")).toHaveAttribute("alt", "Synthetic photo 7");
-      await page.keyboard.press("ArrowLeft");
-      await page.keyboard.press("ArrowLeft");
-      await expect(dialog.getByRole("img")).toHaveAttribute("alt", "Synthetic photo 5");
-      await dialog.getByRole("button", { name: w.next }).click();
-      await expect(dialog.getByText(position(locale, 3, 8))).toBeVisible();
+    await page.keyboard.press("ArrowRight");
+    await expect(dialog.getByRole("img")).toHaveAttribute("alt", "Synthetic photo 7");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    await expect(dialog.getByRole("img")).toHaveAttribute("alt", "Synthetic photo 5");
+    await dialog.getByRole("button", { name: w.next }).click();
+    await expect(dialog.getByText(position(locale, 3, 8))).toBeVisible();
 
-      // The ends keep their button focusable but inert, so focus is never dropped.
-      for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowLeft");
-      await expect(dialog.getByText(position(locale, 1, 8))).toBeVisible();
-      const previous = dialog.getByRole("button", { name: w.previous });
-      await expect(previous).toBeDisabled();
-      await previous.focus();
-      await expect(previous).toBeFocused();
-      await page.keyboard.press("ArrowRight");
-      await page.keyboard.press("ArrowRight");
-      await page.keyboard.press("ArrowRight");
-      await page.keyboard.press("Escape");
-      await expect(dialog).toBeHidden();
-      // Focus returns to the photo that was last shown, not the one opened.
-      await expect(page.getByRole("button", { name: `${w.open} 7` })).toBeFocused();
-    });
-  }
+    // The ends keep their button focusable but inert, so focus is never dropped.
+    for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowLeft");
+    await expect(dialog.getByText(position(locale, 1, 8))).toBeVisible();
+    const previous = dialog.getByRole("button", { name: w.previous });
+    await expect(previous).toBeDisabled();
+    await previous.focus();
+    await expect(previous).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    // Focus returns to the photo that was last shown, not the one opened.
+    await expect(page.getByRole("button", { name: `${w.open} 7` })).toBeFocused();
+  });
 }
 
 test("one photo has no traversal controls and a wide or portrait frame fits", async ({ page }) => {

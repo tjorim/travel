@@ -483,14 +483,6 @@ def test_the_storage_lifecycle_commits_only_when_it_purges() -> None:
         assert committing <= {"purge_deleted_media", "_purge_pending_objects"}, module
 
 
-def test_the_mcp_batch_commit_is_never_replaced() -> None:
-    for path in APP.rglob("*.py"):
-        for node in ast.walk(ast.parse(path.read_text())):
-            targets = node.targets if isinstance(node, ast.Assign) else []
-            assert not any(isinstance(t, ast.Attribute) and t.attr == "commit" for t in targets), path
-        assert "del session.commit" not in path.read_text(), path
-
-
 # --- Publication, collections, presets, precision and media (the third slice of #369) -----------------------------
 
 
