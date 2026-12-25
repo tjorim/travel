@@ -7,14 +7,14 @@ from datetime import timedelta
 
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
-from travel_client import AuthenticationError, TravelError
+from travel_client import AuthenticationError, SelectedTrip, TravelClient, TravelError
 
 from .const import DOMAIN
 from .live_location import LocationForwarder
 
 
 class TravelCoordinator(DataUpdateCoordinator):
-    def __init__(self, hass, entry, client):
+    def __init__(self, hass, entry, client: TravelClient):
         selected = entry.options.get("trips", entry.data["trips"])
         super().__init__(
             hass,
@@ -26,7 +26,7 @@ class TravelCoordinator(DataUpdateCoordinator):
         self.entry = entry
         self.client = client
         self.location = LocationForwarder(hass, entry, client)
-        self.scopes = {}
+        self.scopes: dict[str, SelectedTrip] = {}
 
     def unique_id(self, key):
         # Tuple serialization avoids delimiter collisions; tokens and titles are absent.
