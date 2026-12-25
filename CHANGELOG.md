@@ -85,6 +85,7 @@ allowed scopes are listed in `release.config.json`, and `check` validates `[Unre
 
 ### Internal
 
+- `uv run pytest` runs the full backend suite in parallel, as CI already did; a selection of tests still runs serially.
 - The Home Assistant integration declares which client it calls, so the type check now rejects a call that `python-travel` does not accept.
 - Browser tests get a port of their own per checkout and always start their own server, so a local run no longer tests the app of another worktree. `E2E_SERVER=dev` runs them against the dev server.
 - CI runs the 99 backend tests that need PostgreSQL (migrations, locking, deletion races). They had been skipped because `TRAVEL_TEST_DATABASE_URL` was not set.
