@@ -34,7 +34,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-  "pypdf==7.4.0",
+  "pypdf==7.4.2",
   "pytest==9.2.0",
   "pytest-cov==7.1.0",
   "pytest-xdist==3.8.0",
