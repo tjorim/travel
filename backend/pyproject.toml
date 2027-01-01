@@ -27,7 +27,7 @@ dependencies = [
   "limits==5.8.0",
   "reportlab==5.2.0",
   "sqlalchemy==2.1.10",
-  "timezonefinder==9.2.0",
+  "timezonefinder==9.3.0",
   "uvicorn[standard]==0.58.0",
   "weasyprint==70.0",
 ]
