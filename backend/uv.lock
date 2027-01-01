@@ -1751,7 +1751,7 @@ wheels = [
 
 [[package]]
 name = "timezonefinder"
-version = "9.2.0"
+version = "9.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cffi" },
@@ -1759,14 +1759,20 @@ dependencies = [
     { name = "numpy" },
     { name = "timezonefinder-data" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ab/18/0c54c79fa61c6d0ac337d60066c7aa35049272c36a972e6f8d4abc5186a4/timezonefinder-9.2.0.tar.gz", hash = "sha256:19ce50b725890008c3b4cff3cea36bc723b717251b3186510b2f0be7e0466682", size = 1326956, upload-time = "2026-10-22T22:19:44.674Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/de/f1/bf62cb72105a2b44d5e6392ad3ffe14552598cc6fecde5e813d591b68cfb/timezonefinder-9.3.0.tar.gz", hash = "sha256:bc91c9d687541fddae8cc6953c8ec1b01a33ab61e17a923de59643bb89ae3bfa", size = 136370, upload-time = "2026-12-29T14:21:20.651Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/31/9a/d9fc995ce35a33905227ef736a95f6900e9eaed35a8ebac712dae449157a/timezonefinder-9.2.0-cp312-abi3-manylinux1_x86_64.manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:76dbc862a74a3706a1f88f99a059fe82150a4b06fd790f059bd39b8be977f55a", size = 156918, upload-time = "2026-10-22T22:19:35.793Z" },
-    { url = "https://files.pythonhosted.org/packages/23/b2/9a8de20e3e8075a8f843c3be7edb8b409a06ebef1ed74306a73233674446/timezonefinder-9.2.0-cp312-abi3-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:3da2fbb3dffc40f75291fabb471acf12e3bd7e179c0f25fdd4a4b8d6810135a9", size = 158176, upload-time = "2026-10-22T22:19:37.344Z" },
-    { url = "https://files.pythonhosted.org/packages/4b/4a/6e4f9eaa89e25e90ac548e565b9db1c284f5d84d16274d3e7d1f89069f80/timezonefinder-9.2.0-cp312-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:7af4041bc04da0b5f70ec380b8a4eb955e3333f769629689c0bb348fa20b2dd7", size = 157853, upload-time = "2026-10-22T22:19:38.658Z" },
-    { url = "https://files.pythonhosted.org/packages/08/1b/3dcd8af6dfacc5046b4d9d469dcdcaf47678199eb3d13166d8cfba3dccf3/timezonefinder-9.2.0-cp315-abi3.abi3t-manylinux1_x86_64.manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:117e53c6579c34f91ef0032dff5a6a3ac26cdaed3c3e3179ae0793a7c010becf", size = 156342, upload-time = "2026-10-22T22:19:39.99Z" },
-    { url = "https://files.pythonhosted.org/packages/44/89/1ed4ee714ad7b2c1798ad3dac1ce741561e3ad94103fed935025669b5015/timezonefinder-9.2.0-cp315-abi3.abi3t-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:92b19875d2e443f0a0d459bb0b748fd71351267348fcbf8bef3440912f575539", size = 157846, upload-time = "2026-10-22T22:19:41.397Z" },
-    { url = "https://files.pythonhosted.org/packages/35/2e/cbc48374050884061ab2b077388fb9b559d70d1c94e6b02ce10bc2b60282/timezonefinder-9.2.0-cp315-abi3.abi3t-musllinux_1_2_x86_64.whl", hash = "sha256:338894db217c2d0473a0d726ff331d3de5c24fba4ebcea860507e1be9d872536", size = 157485, upload-time = "2026-10-22T22:19:42.975Z" },
+    { url = "https://files.pythonhosted.org/packages/4a/55/5e70fab98efd226a6cb41230a86e13b73d9bad330b11a3b259ab335c84f0/timezonefinder-9.3.0-cp312-abi3-manylinux1_x86_64.manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:e2bb5ac566ee6f838003e7f37efda4d1b5582bd52d3bfa2832181577e731c26c", size = 157024, upload-time = "2026-12-29T14:21:06.978Z" },
+    { url = "https://files.pythonhosted.org/packages/c4/4a/27805714b7d3dcfa03614eb290156cc76022ea842663e344d265e86dafbd/timezonefinder-9.3.0-cp312-abi3-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:d73435efb1eb6583378451d0af5aede9a0398a5e6d1cde3b61cca55573c826e5", size = 158280, upload-time = "2026-12-29T14:21:08.501Z" },
+    { url = "https://files.pythonhosted.org/packages/19/54/f6dd8218178475d25a091aa88a0e5d7653a2588cded576e4aace0f6629e4/timezonefinder-9.3.0-cp312-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:793e6fd73640306cfb75b4b3329b4d648cc79f044aa1e2e23e12e3cc2dd5f1b3", size = 158774, upload-time = "2026-12-29T14:21:09.594Z" },
+    { url = "https://files.pythonhosted.org/packages/45/5e/4c2d3ca659265d725c077937c74623037b0960a839f63ce19ded8dbe1efc/timezonefinder-9.3.0-cp312-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:33404c0d569ecfe0328b53d87f46660964c67899cd779238086ea8a9fdeb4338", size = 156731, upload-time = "2026-12-29T14:21:10.585Z" },
+    { url = "https://files.pythonhosted.org/packages/47/63/e5cf39f2e8ab12d861baecd074b24162fae94e979bda57bb48835fc49d15/timezonefinder-9.3.0-cp312-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:d930bc79f097790922209e235c1eb635909bbf9bd693af507522980ab5f2a138", size = 157947, upload-time = "2026-12-29T14:21:11.774Z" },
+    { url = "https://files.pythonhosted.org/packages/8d/cc/aa7ba41c6c374ab02c646ed75184db2c7eaf91f386ea6c848c01654c4e3d/timezonefinder-9.3.0-cp312-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:d2ebfaf1327436e3e8950009eb8051f41a227eb45ff66b864501d18e213e1224", size = 157957, upload-time = "2026-12-29T14:21:13.08Z" },
+    { url = "https://files.pythonhosted.org/packages/13/d8/344daac27238c1907e606ec135adbe7732490162326188ba747b4a498eda/timezonefinder-9.3.0-cp315-abi3.abi3t-manylinux1_x86_64.manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:cef2f757949b5ecd01e647e9185ff796754d94187478c30ead0e9c93b7da4621", size = 156445, upload-time = "2026-12-29T14:21:14.118Z" },
+    { url = "https://files.pythonhosted.org/packages/fb/09/77baa8e08270eac9a6fad4e24283f2344ed9b4728dbc7edefc6b6b7e7c20/timezonefinder-9.3.0-cp315-abi3.abi3t-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:cd23b2282464c6df03f033ea5527ecd53cccad9390e3fd6163953b4510778b7f", size = 157949, upload-time = "2026-12-29T14:21:15.199Z" },
+    { url = "https://files.pythonhosted.org/packages/71/2f/5d3062f74173036a76187ae05fa2438c882adfb005fdb64e1e5e97957482/timezonefinder-9.3.0-cp315-abi3.abi3t-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:89937576d224831067659d4a9d72c263dd13dca88c810e2e5e91a87ede11fba8", size = 158483, upload-time = "2026-12-29T14:21:16.405Z" },
+    { url = "https://files.pythonhosted.org/packages/a1/59/316747016abf4e09124f1ad3c0d87ee64493a3e14848c3e00f44e8e00890/timezonefinder-9.3.0-cp315-abi3.abi3t-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:6aee73a95cab72133795723fbe56be1301ab82eec19cd36a2a48116190995822", size = 156366, upload-time = "2026-12-29T14:21:17.474Z" },
+    { url = "https://files.pythonhosted.org/packages/55/32/624922dcb3f4ed6452a72b0c6ccbe445093436de455f6b5f9185d0e5c1b0/timezonefinder-9.3.0-cp315-abi3.abi3t-musllinux_1_2_aarch64.whl", hash = "sha256:590b8c9a6779dd8bc310df6ce770eca7f99051023ca1dec8908e6cd9fd5da221", size = 157751, upload-time = "2026-12-29T14:21:18.506Z" },
+    { url = "https://files.pythonhosted.org/packages/3e/a8/ad64dc5d47debbfc776ba05f064c54250a634c42ba5ce2f716c67b589c22/timezonefinder-9.3.0-cp315-abi3.abi3t-musllinux_1_2_x86_64.whl", hash = "sha256:e75b335651da34641e97a1e6194dcf6cfebe639ce0ed6b7cedab9ddcf4e1a9f5", size = 157590, upload-time = "2026-12-29T14:21:19.594Z" },
 ]
 
 [[package]]
@@ -1858,7 +1864,7 @@ requires-dist = [
     { name = "python-multipart", specifier = "==0.0.37" },
     { name = "reportlab", specifier = "==5.2.0" },
     { name = "sqlalchemy", specifier = "==2.1.10" },
-    { name = "timezonefinder", specifier = "==9.2.0" },
+    { name = "timezonefinder", specifier = "==9.3.0" },
     { name = "uvicorn", extras = ["standard"], specifier = "==0.58.0" },
     { name = "weasyprint", specifier = "==70.0" },
 ]
